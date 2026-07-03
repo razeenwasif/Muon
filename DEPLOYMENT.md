@@ -83,39 +83,21 @@ The Docker image:
 - exposes port `3000`;
 - health-checks `http://127.0.0.1:3000/api/health`.
 
-## Firebase App Hosting (demo deployment)
+## Local-First Deployment
 
-The repo ships `apphosting.yaml` configured for a **demo** deployment on the
-`vector-amaterasu` Firebase project: SQLite lives at `file:/tmp/vector.db` on
-the instance's ephemeral filesystem, so `src/instrumentation.ts` bootstraps the
-schema from `prisma/migrations/**` and reseeds demo data on every instance
-start (`VECTOR_BOOTSTRAP_DB=true`, `VECTOR_SEED_DEMO=true`). Data does not
-survive restarts or rollouts — use the Docker deployment for persistent
-installs.
+Vector is a local-first app: the supported deployments are running it directly
+on your machine (see the README quick start) or via Docker on a machine you
+control. Cloud hosting was evaluated and dropped — Firebase App Hosting (the
+only Firebase target that can run the server app) requires the paid Blaze
+plan, and platforms with ephemeral filesystems cannot persist the SQLite
+database anyway.
 
-Requirements and one-time setup:
-
-1. The Firebase project must be on the **Blaze** plan (App Hosting requirement).
-2. Create the session-cookie secret and grant the backend access to it:
-
-   ```bash
-   firebase apphosting:secrets:set vector-auth-secret --project vector-amaterasu
-   ```
-
-3. Create the backend (pick a region, connect the GitHub repo when prompted):
-
-   ```bash
-   firebase apphosting:backends:create --project vector-amaterasu
-   ```
-
-Rollouts then happen on push to the connected branch, or on demand with:
-
-```bash
-firebase deploy --only apphosting --project vector-amaterasu
-```
-
-`maxInstances` is pinned to `1` in `apphosting.yaml` because SQLite is
-per-instance state; do not raise it.
+For a zero-setup local boot on a fresh checkout, the server can bootstrap its
+own database: set `VECTOR_BOOTSTRAP_DB=true` (and optionally
+`VECTOR_SEED_DEMO=true`) and `src/instrumentation.ts` applies the checked-in
+migrations to a missing database at startup. Persistent installs should keep
+using `prisma migrate deploy`; the bootstrap refuses to touch a database that
+already has tables.
 
 ## Manual Node Host
 

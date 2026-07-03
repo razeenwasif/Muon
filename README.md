@@ -1,16 +1,14 @@
 # Vector
 
-Vector is a server-backed, keyboard-first project and issue tracker built with Next.js 16, React 19, Prisma 7, SQLite, and Tailwind CSS.
+Vector is a local-first, keyboard-first project and issue tracker built with Next.js 16, React 19, Prisma 7, SQLite, and Tailwind CSS. It runs entirely on your machine — your data stays in a local SQLite file.
 
 ## Getting Started
 
-Install dependencies, prepare the database, seed demo data, then start the Next.js server:
+Install dependencies, set up the database (generate client, apply migrations, seed demo data), then start the server:
 
 ```bash
 npm install
-npm run db:generate
-npm run db:migrate
-npm run db:seed
+npm run setup
 npm run dev
 ```
 
@@ -40,6 +38,7 @@ The seeded demo password is `vector-demo`.
 
 ## Scripts
 
+- `npm run setup` prepares a fresh checkout: Prisma client, migrations, demo seed.
 - `npm run dev` starts the development server.
 - `npm run build` creates a production build.
 - `npm run start` serves the production build.
@@ -78,7 +77,7 @@ State-changing API calls require same-origin requests and the `x-vector-action` 
 
 ## Deployment
 
-Vector requires a Node.js-capable Next.js host because it uses route handlers and Prisma. Static export hosting is not supported for the server-backed app.
+Vector is local-first: run it directly with Node or via Docker on a machine you control (see `DEPLOYMENT.md`). It requires a Node.js runtime because it uses route handlers and Prisma; static export hosting is not supported, and cloud hosting is intentionally not a target.
 
 Set `VECTOR_AUTH_SECRET` in production so session cookies can be signed. Without it, sign-in requests fail in production.
 
