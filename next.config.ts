@@ -83,6 +83,11 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   output: "standalone",
+  // The startup bootstrap (src/instrumentation.ts) reads migration SQL at
+  // runtime; nothing imports those files, so trace them in explicitly.
+  outputFileTracingIncludes: {
+    "/*": ["./prisma/migrations/**/*"],
+  },
   turbopack: {
     root: process.cwd(),
   },

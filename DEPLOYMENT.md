@@ -28,6 +28,8 @@ Vector is now configured as a server-backed Next.js app.
 - `VECTOR_ENABLE_GIT_SYNC`: optional, defaults to disabled in production unless set to `true`.
 - `VECTOR_ENABLE_HSTS`: optional, set to `true` only after the public deployment is HTTPS-only.
 - `DEPLOYMENT_VERSION`: optional deployment ID used by Next.js during rolling deploys.
+- `VECTOR_BOOTSTRAP_DB`: optional, set to `true` on ephemeral-filesystem hosts to create the SQLite schema from the checked-in migrations at server start. Refuses to touch a database that already has tables.
+- `VECTOR_SEED_DEMO`: optional, set to `true` together with `VECTOR_BOOTSTRAP_DB` to seed demo users/projects/issues into an empty database at server start. Demo credentials are public — never enable on a real install.
 
 ## API Security
 
@@ -80,6 +82,40 @@ The Docker image:
 - runs `prisma migrate deploy` before starting `server.js`;
 - exposes port `3000`;
 - health-checks `http://127.0.0.1:3000/api/health`.
+
+## Firebase App Hosting (demo deployment)
+
+The repo ships `apphosting.yaml` configured for a **demo** deployment on the
+`vector-amaterasu` Firebase project: SQLite lives at `file:/tmp/vector.db` on
+the instance's ephemeral filesystem, so `src/instrumentation.ts` bootstraps the
+schema from `prisma/migrations/**` and reseeds demo data on every instance
+start (`VECTOR_BOOTSTRAP_DB=true`, `VECTOR_SEED_DEMO=true`). Data does not
+survive restarts or rollouts — use the Docker deployment for persistent
+installs.
+
+Requirements and one-time setup:
+
+1. The Firebase project must be on the **Blaze** plan (App Hosting requirement).
+2. Create the session-cookie secret and grant the backend access to it:
+
+   ```bash
+   firebase apphosting:secrets:set vector-auth-secret --project vector-amaterasu
+   ```
+
+3. Create the backend (pick a region, connect the GitHub repo when prompted):
+
+   ```bash
+   firebase apphosting:backends:create --project vector-amaterasu
+   ```
+
+Rollouts then happen on push to the connected branch, or on demand with:
+
+```bash
+firebase deploy --only apphosting --project vector-amaterasu
+```
+
+`maxInstances` is pinned to `1` in `apphosting.yaml` because SQLite is
+per-instance state; do not raise it.
 
 ## Manual Node Host
 
