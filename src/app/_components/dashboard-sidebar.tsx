@@ -21,6 +21,43 @@ type DashboardSidebarProps = {
   onOpenShortcuts: () => void;
 };
 
+// Small preset palette for project monograms; index-stable so a project keeps
+// its tint between renders without per-project config.
+const PROJECT_TINTS = [
+  "bg-status-todo/15 text-status-todo",
+  "bg-status-progress/15 text-status-progress",
+  "bg-status-done/15 text-status-done",
+  "bg-status-canceled/15 text-status-canceled",
+];
+
+function NavButton({
+  active,
+  onClick,
+  icon,
+  children,
+  trailing,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+  trailing?: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`group relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] transition-colors duration-150 ${
+        active ? "bg-raised text-ink" : "text-dim hover:bg-hover hover:text-ink"
+      }`}
+    >
+      {active && <span className="absolute inset-y-1.5 -left-2 w-0.5 rounded-full bg-accent" />}
+      <span className={active ? "text-accent" : "text-faint group-hover:text-dim"}>{icon}</span>
+      <span className="truncate">{children}</span>
+      {trailing && <span className="ml-auto">{trailing}</span>}
+    </button>
+  );
+}
+
 export function DashboardSidebar({
   projects,
   currentUser,
@@ -41,141 +78,143 @@ export function DashboardSidebar({
   onOpenShortcuts,
 }: DashboardSidebarProps) {
   return (
-    <aside className="w-full max-h-[42dvh] overflow-y-auto bg-[#070910] border-b border-white/5 flex flex-col justify-between shrink-0 lg:h-dvh lg:max-h-none lg:w-64 lg:border-b-0 lg:border-r">
-      <div className="min-h-0">
-        <div className="h-16 px-6 flex items-center gap-2.5 border-b border-white/5 bg-[#090c15]/30">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-500 to-violet-400 flex items-center justify-center font-bold text-black text-sm tracking-wider shadow-indigo-500/20 shadow-md">
+    <aside className="flex w-full max-h-[42dvh] shrink-0 flex-col justify-between overflow-y-auto border-b border-line bg-surface lg:h-dvh lg:max-h-none lg:w-60 lg:border-b-0 lg:border-r">
+      <div className="shrink-0">
+        {/* Brand */}
+        <div className="flex h-14 items-center gap-2.5 border-b border-line px-4">
+          <div className="flex h-6 w-6 items-center justify-center rounded-md bg-accent font-mono text-[13px] font-bold text-accent-ink">
             V
           </div>
-          <span className="font-bold text-lg tracking-tight bg-gradient-to-r from-gray-100 to-gray-300 bg-clip-text text-transparent">
-            Vector
-          </span>
-          <span className="text-[10px] uppercase tracking-widest px-1.5 py-0.5 rounded bg-white/5 text-gray-400 font-semibold border border-white/10 ml-auto">
-            Server
+          <span className="text-[15px] font-semibold tracking-tight">Vector</span>
+          <span className="ml-auto rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-widest text-faint">
+            local
           </span>
         </div>
 
-        <div className="p-4">
-          <h3 className="text-gray-500 text-[10px] font-bold uppercase tracking-wider px-2 mb-2">
+        {/* Views */}
+        <nav className="px-4 py-4">
+          <h3 className="mb-2 px-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-faint">
             Views
           </h3>
-          <ul className="space-y-1">
+          <ul className="space-y-0.5">
             <li>
-              <button
+              <NavButton
+                active={activeFilterTab === "all" && !selectedProjectId}
                 onClick={() => {
                   onFilterTabChange("all");
                   onProjectSelect(null);
                 }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-all duration-200 ${
-                  activeFilterTab === "all" && !selectedProjectId
-                    ? "bg-indigo-500/10 text-indigo-300 font-medium"
-                    : "text-gray-400 hover:text-gray-200 hover:bg-white/5"
-                }`}
+                icon={
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                  </svg>
+                }
               >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                </svg>
                 All Issues
-              </button>
+              </NavButton>
             </li>
             <li>
-              <button
+              <NavButton
+                active={activeFilterTab === "assigned"}
                 onClick={() => {
                   onFilterTabChange("assigned");
                   onProjectSelect(null);
                 }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-all duration-200 ${
-                  activeFilterTab === "assigned"
-                    ? "bg-indigo-500/10 text-indigo-300 font-medium"
-                    : "text-gray-400 hover:text-gray-200 hover:bg-white/5"
-                }`}
+                icon={
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.1a7.5 7.5 0 0115 0v.15H4.5v-.15z" />
+                  </svg>
+                }
               >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
                 {currentUser ? "Assigned to me" : "Assigned"}
-              </button>
+              </NavButton>
             </li>
             <li>
-              <button
+              <NavButton
+                active={activeFilterTab === "my-active"}
                 onClick={() => {
                   onFilterTabChange("my-active");
                   onProjectSelect(null);
                 }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-all duration-200 ${
-                  activeFilterTab === "my-active"
-                    ? "bg-indigo-500/10 text-indigo-300 font-medium"
-                    : "text-gray-400 hover:text-gray-200 hover:bg-white/5"
-                }`}
+                icon={
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+                  </svg>
+                }
               >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
                 {currentUser ? "My Active Tasks" : "Active Tasks"}
-              </button>
+              </NavButton>
             </li>
           </ul>
-        </div>
+        </nav>
 
-        <div className="p-4 border-t border-white/5">
-          <h3 className="text-gray-500 text-[10px] font-bold uppercase tracking-wider px-2 mb-2">
+        {/* Projects */}
+        <div className="border-t border-line px-4 py-4">
+          <h3 className="mb-2 px-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-faint">
             Projects
           </h3>
-          <ul className="space-y-1">
-            {projects.map((project) => (
+          <ul className="space-y-0.5">
+            {projects.map((project, index) => (
               <li key={project.id}>
-                <button
+                <NavButton
+                  active={selectedProjectId === project.id}
                   onClick={() => {
                     onProjectSelect(project.id);
                     onFilterTabChange("all");
                   }}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition-all duration-200 ${
-                    selectedProjectId === project.id
-                      ? "bg-indigo-500/10 text-indigo-300 font-medium"
-                      : "text-gray-400 hover:text-gray-200 hover:bg-white/5"
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <span className="w-2.5 h-2.5 rounded bg-indigo-400/20 text-indigo-300 font-mono text-[9px] flex items-center justify-center font-bold">
+                  icon={
+                    <span
+                      className={`flex h-4 w-4 items-center justify-center rounded font-mono text-[9px] font-bold ${
+                        PROJECT_TINTS[index % PROJECT_TINTS.length]
+                      }`}
+                    >
                       {project.id[0]}
                     </span>
-                    {project.name}
-                  </span>
-                  <span className="text-[10px] bg-white/5 px-1.5 py-0.5 rounded text-gray-500 border border-white/5 font-mono">
-                    {project.counts.total}
-                  </span>
-                </button>
+                  }
+                  trailing={
+                    <span className="font-mono text-[10px] tabular-nums text-faint">
+                      {project.counts.total}
+                    </span>
+                  }
+                >
+                  {project.name}
+                </NavButton>
               </li>
             ))}
           </ul>
         </div>
       </div>
 
-      <div className="p-4 border-t border-white/5 bg-[#06080e]/50 flex flex-col gap-2">
+      {/* Session + actions */}
+      <div className="flex shrink-0 flex-col gap-2 border-t border-line bg-canvas/40 p-4">
         {currentUser ? (
-          <div className="rounded border border-white/10 bg-[#0d111e] p-3">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
-              Signed In
+          <div className="rounded-lg border border-line bg-raised p-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/15 font-mono text-[11px] font-bold text-accent">
+                {currentUser.name[0]}
+              </div>
+              <div className="min-w-0">
+                <div className="truncate text-[13px] font-medium text-ink">{currentUser.name}</div>
+                <div className="truncate font-mono text-[10px] text-faint">{currentUser.email}</div>
+              </div>
             </div>
-            <div className="mt-1 text-sm font-semibold text-gray-200">{currentUser.name}</div>
-            <div className="text-[11px] text-gray-500">{currentUser.email}</div>
             <button
               onClick={onLogout}
               disabled={authSubmitting}
-              className="mt-3 w-full rounded border border-white/10 px-3 py-1.5 text-xs font-semibold text-gray-400 hover:bg-white/5 hover:text-gray-200 disabled:opacity-55"
+              className="mt-2.5 w-full rounded-md border border-line px-3 py-1.5 text-xs font-medium text-dim transition-colors hover:border-line-strong hover:text-ink disabled:opacity-50"
             >
               Sign Out
             </button>
           </div>
         ) : (
           <form
-            className="rounded border border-white/10 bg-[#0d111e] p-3 space-y-2"
+            className="space-y-2 rounded-lg border border-line bg-raised p-3"
             onSubmit={(event) => {
               event.preventDefault();
               onLogin();
             }}
           >
-            <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+            <div className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-faint">
               Sign In
             </div>
             <input
@@ -184,7 +223,7 @@ export function DashboardSidebar({
               onChange={(event) => onLoginDraftChange({ ...loginDraft, email: event.target.value })}
               placeholder="alice@vector.local"
               autoComplete="email"
-              className="w-full rounded border border-white/10 bg-[#090c15] px-2.5 py-2 text-xs text-gray-300 placeholder:text-gray-600 focus:outline-none focus:border-indigo-400"
+              className="w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink placeholder:text-ghost focus:border-accent/50 focus:outline-none"
             />
             <input
               type="password"
@@ -192,15 +231,13 @@ export function DashboardSidebar({
               onChange={(event) => onLoginDraftChange({ ...loginDraft, password: event.target.value })}
               placeholder="Password"
               autoComplete="current-password"
-              className="w-full rounded border border-white/10 bg-[#090c15] px-2.5 py-2 text-xs text-gray-300 placeholder:text-gray-600 focus:outline-none focus:border-indigo-400"
+              className="w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink placeholder:text-ghost focus:border-accent/50 focus:outline-none"
             />
-            {loginError && (
-              <p className="text-[11px] text-rose-300">{loginError}</p>
-            )}
+            {loginError && <p className="text-[11px] leading-snug text-danger">{loginError}</p>}
             <button
               type="submit"
               disabled={authSubmitting}
-              className="w-full rounded bg-indigo-600/80 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-600 disabled:opacity-55"
+              className="w-full rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {authSubmitting ? "Signing In..." : "Sign In"}
             </button>
@@ -210,13 +247,13 @@ export function DashboardSidebar({
         <button
           onClick={onRunGitSync}
           disabled={gitSyncing || !currentUser}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded bg-indigo-600/80 hover:bg-indigo-600 text-white font-medium text-xs border border-indigo-400/20 transition-all duration-200 shadow-lg shadow-indigo-600/10 disabled:opacity-55"
+          className="flex w-full items-center justify-center gap-2 rounded-md border border-line bg-raised px-3 py-2 text-xs font-medium text-dim transition-colors hover:border-line-strong hover:text-ink disabled:opacity-50"
         >
           {gitSyncing ? (
-            <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            <span className="h-3 w-3 animate-spin rounded-full border-[1.5px] border-line-strong border-t-accent" />
           ) : (
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+            <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="currentColor" aria-hidden>
+              <path d="M9.5 3.25a2.25 2.25 0 1 1 3 2.122V6A2.5 2.5 0 0 1 10 8.5H6a1 1 0 0 0-1 1v1.128a2.251 2.251 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.5 0v1.836A2.493 2.493 0 0 1 6 7h4a1 1 0 0 0 1-1v-.628A2.25 2.25 0 0 1 9.5 3.25zm-6 0a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0zm8.25-.75a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5zM4.25 12a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5z" />
             </svg>
           )}
           Sync Local Git
@@ -225,13 +262,13 @@ export function DashboardSidebar({
         <button
           onClick={onExportBackup}
           disabled={backupExporting || !currentUser}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded border border-white/10 bg-white/5 hover:bg-white/10 text-gray-300 font-medium text-xs transition-all disabled:opacity-55"
+          className="flex w-full items-center justify-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium text-faint transition-colors hover:bg-hover hover:text-dim disabled:opacity-50"
         >
           {backupExporting ? (
-            <span className="w-3.5 h-3.5 border-2 border-white/20 border-t-white/70 rounded-full animate-spin" />
+            <span className="h-3 w-3 animate-spin rounded-full border-[1.5px] border-line-strong border-t-dim" />
           ) : (
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 3v12m0 0l4-4m-4 4l-4-4M5 21h14" />
+            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v12m0 0l4-4m-4 4l-4-4M5 21h14" />
             </svg>
           )}
           Export Backup
@@ -239,9 +276,9 @@ export function DashboardSidebar({
 
         <button
           onClick={onOpenShortcuts}
-          className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded hover:bg-white/5 text-gray-500 hover:text-gray-400 text-[11px] font-medium border border-dashed border-white/5 transition-all"
+          className="flex w-full items-center justify-center gap-1.5 rounded-md px-3 py-1 text-[11px] text-faint transition-colors hover:text-dim"
         >
-          <span className="px-1.5 py-0.2 rounded bg-white/10 text-gray-300 font-mono text-[9px]">?</span>
+          <span className="kbd">?</span>
           Keyboard Shortcuts
         </button>
       </div>

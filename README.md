@@ -29,6 +29,7 @@ The seeded demo password is `vector-demo`.
 - `src/app/page.tsx` is the dashboard composition root: it wires the hooks below together and renders.
 - `src/app/_hooks/**` contains one hook per dashboard concern: auth session, workspace reference data, the issue list (filters/search/pagination), issue mutations, git sync, backup export, and keyboard shortcuts.
 - `src/app/_components/**` contains the dashboard sidebar, issue workspace, detail drawer, modals, and shared badge/options UI.
+- `src/app/globals.css` defines the design-token system (surfaces, hairlines, ink scale, phosphor accent, status hues) via Tailwind's `@theme`; components style themselves exclusively through these tokens.
 - `src/app/api/**/route.ts` contains App Router route handlers.
 - `src/lib/api-route.ts` provides the shared route-handler plumbing: the `{ error }` JSON envelope, and guards for auth, CSRF, and validation.
 - `src/lib/issue-queries.ts` holds the shared issue include shape and in-transaction issue-id generation.

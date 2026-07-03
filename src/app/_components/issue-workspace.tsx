@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import Image from "next/image";
 import type { PendingShortcut } from "@/app/_components/dashboard-types";
-import { DueDateBadge, PriorityBadge, StatusBadge } from "@/app/_components/issue-badges";
+import { DueDateBadge, GitBranchBadge, PriorityBadge, StatusBadge } from "@/app/_components/issue-badges";
 import { PRIORITY_OPTIONS, STATUS_OPTIONS } from "@/app/_components/issue-options";
 import { STATUS, type Issue, type IssueListMeta, type Priority, type Project, type Status, type User } from "@/lib/vector-domain";
 
@@ -28,6 +28,24 @@ type IssueWorkspaceProps = {
   onPageChange: (page: number) => void;
   onSelectIssue: (issueId: string) => void;
 };
+
+const FILTER_SELECT_CLASS =
+  "shrink-0 cursor-pointer rounded-md border border-line bg-raised px-2.5 py-1 text-xs text-dim transition-colors hover:border-line-strong hover:text-ink focus:outline-none";
+
+function SkeletonRow({ index }: { index: number }) {
+  return (
+    <div className="flex items-center gap-4 px-6 py-3.5" style={{ opacity: 1 - index * 0.11 }}>
+      <div className="skeleton h-3 w-14 rounded" />
+      <div className="min-w-0 flex-1 space-y-2">
+        <div className="skeleton h-3 rounded" style={{ width: `${52 - (index * 7) % 28}%` }} />
+        <div className="skeleton h-2.5 rounded" style={{ width: `${34 + (index * 11) % 30}%` }} />
+      </div>
+      <div className="skeleton h-3 w-20 rounded" />
+      <div className="skeleton h-3 w-16 rounded" />
+      <div className="skeleton h-6 w-6 rounded-full" />
+    </div>
+  );
+}
 
 export function IssueWorkspace({
   projects,
@@ -58,50 +76,56 @@ export function IssueWorkspace({
   const lastVisibleIssue = issueListMeta
     ? Math.min(issueListMeta.page * issueListMeta.pageSize, issueListMeta.total)
     : filteredIssues.length;
+  const hasActiveFilters = Boolean(selectedProjectId || selectedStatus || selectedPriority || searchQuery);
 
   return (
-    <main className="flex-1 flex flex-col min-h-0 min-w-0 bg-[#090c15]">
-      <header className="min-h-16 border-b border-white/5 px-4 py-3 flex flex-col items-stretch justify-between gap-3 shrink-0 bg-[#0d111e]/30 sm:px-6 md:flex-row md:items-center">
-        <div className="flex items-center gap-4 flex-1 max-w-full md:max-w-md">
+    <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-canvas">
+      {/* Command bar */}
+      <header className="flex min-h-14 shrink-0 flex-col items-stretch justify-between gap-3 border-b border-line bg-surface/60 px-4 py-2.5 sm:px-6 md:flex-row md:items-center">
+        <div className="flex max-w-full flex-1 items-center gap-4 md:max-w-md">
           <div className="relative w-full">
-            <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-500">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-faint">
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             </span>
             <input
               ref={searchInputRef}
               type="text"
-              placeholder="Search issue title, ID... (Press '/')"
+              placeholder="Search issues…"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="w-full bg-[#0d111e] border border-white/5 hover:border-white/10 focus:border-indigo-400 focus:outline-none rounded pl-9 pr-4 py-1.5 text-sm placeholder-gray-500 text-gray-200 transition-all duration-200"
+              className="w-full rounded-md border border-line bg-raised py-1.5 pl-9 pr-16 text-[13px] text-ink placeholder:text-ghost transition-colors hover:border-line-strong focus:border-accent/50 focus:outline-none"
             />
-            {searchQuery && (
-              <button
-                onClick={() => onSearchChange("")}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-500 hover:text-gray-300"
-              >
-                Clear
-              </button>
-            )}
+            <span className="absolute inset-y-0 right-0 flex items-center gap-1 pr-2.5">
+              {searchQuery ? (
+                <button
+                  onClick={() => onSearchChange("")}
+                  className="rounded px-1 text-[11px] text-faint hover:text-ink"
+                >
+                  Clear
+                </button>
+              ) : (
+                <span className="kbd">/</span>
+              )}
+            </span>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex bg-[#0d111e] border border-white/5 rounded p-0.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex rounded-md border border-line bg-raised p-0.5">
             <button
               onClick={() => onStatusFilterChange(null)}
-              className={`px-3 py-1 text-xs font-semibold rounded-sm transition-all ${
-                !selectedStatus ? "bg-white/10 text-white" : "text-gray-400 hover:text-gray-200"
+              className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                !selectedStatus ? "bg-overlay text-ink" : "text-faint hover:text-dim"
               }`}
             >
-              All Status
+              All
             </button>
             <button
               onClick={() => onStatusFilterChange(STATUS.IN_PROGRESS)}
-              className={`px-3 py-1 text-xs font-semibold rounded-sm transition-all ${
-                selectedStatus === STATUS.IN_PROGRESS ? "bg-white/10 text-white" : "text-gray-400 hover:text-gray-200"
+              className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                selectedStatus === STATUS.IN_PROGRESS ? "bg-overlay text-ink" : "text-faint hover:text-dim"
               }`}
             >
               Active
@@ -111,23 +135,24 @@ export function IssueWorkspace({
           <button
             onClick={onCreateIssue}
             disabled={!currentUser}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded bg-indigo-500 hover:bg-indigo-600 text-white font-medium text-sm transition-all shadow-md shadow-indigo-500/10 cursor-pointer disabled:cursor-not-allowed disabled:opacity-55"
+            className="flex items-center gap-2 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-ink transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+            <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
             </svg>
-            Create Issue
-            <span className="ml-1.5 px-1 py-0.2 rounded bg-white/20 text-white/90 text-[10px] font-mono leading-none">c</span>
+            New Issue
+            <span className="rounded bg-accent-ink/15 px-1 py-px font-mono text-[9px] font-bold leading-none">C</span>
           </button>
         </div>
       </header>
 
-      <section className="min-h-11 px-4 py-2 border-b border-white/5 flex items-center gap-3 overflow-x-auto bg-[#070910]/40 shrink-0 select-none text-xs text-gray-400 sm:px-6">
-        <span className="shrink-0">Filters:</span>
+      {/* Filter rail */}
+      <section className="flex min-h-10 shrink-0 select-none items-center gap-2.5 overflow-x-auto border-b border-line bg-surface/30 px-4 py-1.5 text-xs text-faint sm:px-6">
+        <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em]">Filter</span>
         <select
           value={selectedProjectId || ""}
           onChange={(e) => onProjectFilterChange(e.target.value || null)}
-          className="shrink-0 bg-[#0d111e] border border-white/5 hover:border-white/10 rounded px-2.5 py-1 focus:outline-none cursor-pointer text-gray-300"
+          className={FILTER_SELECT_CLASS}
         >
           <option value="">All Projects</option>
           {projects.map((project) => (
@@ -138,7 +163,7 @@ export function IssueWorkspace({
         <select
           value={selectedStatus || ""}
           onChange={(e) => onStatusFilterChange(e.target.value ? e.target.value as Status : null)}
-          className="shrink-0 bg-[#0d111e] border border-white/5 hover:border-white/10 rounded px-2.5 py-1 focus:outline-none cursor-pointer text-gray-300"
+          className={FILTER_SELECT_CLASS}
         >
           <option value="">All Statuses</option>
           {STATUS_OPTIONS.map((option) => (
@@ -149,7 +174,7 @@ export function IssueWorkspace({
         <select
           value={selectedPriority || ""}
           onChange={(e) => onPriorityFilterChange(e.target.value ? e.target.value as Priority : null)}
-          className="shrink-0 bg-[#0d111e] border border-white/5 hover:border-white/10 rounded px-2.5 py-1 focus:outline-none cursor-pointer text-gray-300"
+          className={FILTER_SELECT_CLASS}
         >
           <option value="">All Priorities</option>
           {PRIORITY_OPTIONS.map((option) => (
@@ -157,31 +182,38 @@ export function IssueWorkspace({
           ))}
         </select>
 
-        {(selectedProjectId || selectedStatus || selectedPriority || searchQuery) && (
+        {hasActiveFilters && (
           <button
             onClick={onResetFilters}
-            className="shrink-0 text-indigo-400 hover:text-indigo-300 font-semibold md:ml-auto"
+            className="shrink-0 font-medium text-accent transition-opacity hover:opacity-80 md:ml-auto"
           >
-            Reset Filters
+            Reset
           </button>
         )}
       </section>
 
+      {/* Issue list */}
       <section className="flex-1 overflow-y-auto">
         {issuesLoading ? (
-          <div className="flex h-full items-center justify-center p-8 text-sm text-gray-500">
-            Loading issues...
+          <div className="divide-y divide-line/50">
+            {Array.from({ length: 8 }, (_, index) => (
+              <SkeletonRow key={index} index={index} />
+            ))}
           </div>
         ) : filteredIssues.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-center p-8 text-gray-500">
-            <svg className="w-12 h-12 mb-3 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-            </svg>
-            <p className="text-sm font-semibold">No issues matched the filters.</p>
-            <p className="text-xs text-gray-600 mt-1">Press <code className="px-1.5 py-0.5 rounded bg-white/5 text-gray-400 font-mono">c</code> to create a new task.</p>
+          <div className="flex h-full flex-col items-center justify-center gap-1 p-8 text-center">
+            <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-raised text-faint">
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 15.75l-2.489-2.489m0 0a3.375 3.375 0 10-4.773-4.773 3.375 3.375 0 004.774 4.774zM21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <p className="text-sm font-medium text-dim">No issues match the current filters</p>
+            <p className="text-xs text-faint">
+              Press <span className="kbd mx-0.5">C</span> to create a new issue
+            </p>
           </div>
         ) : (
-          <div className="divide-y divide-white/5">
+          <div className="divide-y divide-line/50">
             {filteredIssues.map((issue, index) => {
               const isSelected = selectedIssueId === issue.id;
               const isFocused = safeFocusedIndex === index;
@@ -189,43 +221,41 @@ export function IssueWorkspace({
                 <div
                   key={issue.id}
                   onClick={() => onSelectIssue(issue.id)}
-                  className={`flex flex-wrap items-center gap-3 px-4 py-3.5 cursor-pointer transition-all duration-150 select-none relative sm:flex-nowrap sm:gap-4 sm:px-6 ${
-                    isSelected
-                      ? "bg-indigo-500/10 border-l-4 border-l-indigo-400"
-                      : isFocused
-                      ? "bg-white/5 border-l-4 border-l-gray-600"
-                      : "hover:bg-white/[0.02]"
+                  className={`relative flex cursor-pointer select-none flex-wrap items-center gap-3 px-4 py-3 transition-colors duration-100 sm:flex-nowrap sm:gap-4 sm:px-6 ${
+                    isSelected ? "bg-accent/[0.06]" : isFocused ? "bg-hover" : "hover:bg-hover"
                   }`}
                 >
-                  <span className="font-mono text-xs font-bold text-gray-500 w-20 shrink-0">
+                  {(isSelected || isFocused) && (
+                    <span
+                      className={`absolute inset-y-0 left-0 w-0.5 ${isSelected ? "bg-accent" : "bg-line-strong"}`}
+                    />
+                  )}
+
+                  <span className="w-16 shrink-0 font-mono text-[11px] font-medium tabular-nums text-faint">
                     {issue.id}
                   </span>
 
-                  <div className="min-w-0 flex-1 pr-0 sm:pr-4">
+                  <div className="min-w-0 flex-1 sm:pr-4">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold truncate text-gray-200 hover:text-white">
+                      <span className="truncate text-[13px] font-medium text-ink">
                         {issue.title}
                       </span>
-                      {issue.gitBranch && (
-                        <span className="inline-flex items-center text-[10px] font-mono text-indigo-400 bg-indigo-500/10 border border-indigo-400/20 px-1.5 py-0.1 rounded gap-1">
-                          <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M8 7a3 3 0 100-6 3 3 0 000 6zM8 7a3 3 0 120 6m0-6a3 3 0 110 6m-3 1a3 3 0 100-6 3 3 0 000 6zm3-5h4M17 13a3 3 0 100-6 3 3 0 000 6z" />
-                          </svg>
-                          git
-                        </span>
-                      )}
+                      {issue.gitBranch && <GitBranchBadge branch={issue.gitBranch} />}
                     </div>
-                    <p className="text-xs text-gray-500 truncate mt-0.5 max-w-lg">
-                      {issue.description || "No description."}
-                    </p>
+                    {issue.description && (
+                      <p className="mt-0.5 max-w-lg truncate text-xs text-faint">{issue.description}</p>
+                    )}
                   </div>
 
-                  <div className="flex w-full items-center gap-3 shrink-0 sm:w-auto sm:gap-4">
+                  <div className="flex w-full shrink-0 items-center gap-3 sm:w-auto sm:gap-4">
                     <DueDateBadge dueDate={issue.dueDate} status={issue.status} />
                     <StatusBadge status={issue.status} />
                     <PriorityBadge priority={issue.priority} />
 
-                    <div className="w-6 h-6 rounded-full overflow-hidden bg-white/10 border border-white/5 flex items-center justify-center shrink-0">
+                    <div
+                      className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-raised"
+                      title={issue.assignee?.name ?? "Unassigned"}
+                    >
                       {issue.assignee?.avatarUrl ? (
                         <Image
                           src={issue.assignee.avatarUrl}
@@ -233,11 +263,11 @@ export function IssueWorkspace({
                           width={24}
                           height={24}
                           unoptimized
-                          className="w-full h-full object-cover"
+                          className="h-full w-full object-cover"
                         />
                       ) : (
-                        <span className="text-[10px] font-bold text-gray-400">
-                          {issue.assignee?.name?.[0] || "—"}
+                        <span className="font-mono text-[10px] font-bold text-faint">
+                          {issue.assignee?.name?.[0] || "·"}
                         </span>
                       )}
                     </div>
@@ -249,45 +279,53 @@ export function IssueWorkspace({
         )}
       </section>
 
-      <footer className="min-h-7 border-t border-white/5 px-4 py-1 flex flex-wrap items-center justify-between gap-2 bg-[#06080e] shrink-0 text-[10px] text-gray-500 select-none sm:px-6">
+      {/* Status bar */}
+      <footer className="flex min-h-7 shrink-0 select-none flex-wrap items-center justify-between gap-2 border-t border-line bg-surface px-4 py-1 font-mono text-[10px] text-faint sm:px-6">
         <div className="flex flex-wrap items-center gap-3">
-          <span>
-            Focused: <strong className="text-gray-400">{filteredIssues[safeFocusedIndex]?.id || "—"}</strong>
+          <span className="flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+            {filteredIssues[safeFocusedIndex]?.id || "—"}
           </span>
-          <span className="text-gray-700">|</span>
-          <span>
-            {pendingShortcut
-              ? `${pendingShortcut === "status" ? "Status" : "Priority"} shortcut armed. Press a mapped key or Esc.`
-              : (
-                <>
-                  Use <kbd className="px-1 py-0.2 rounded bg-white/5 text-gray-400 font-mono">j</kbd>/<kbd className="px-1 py-0.2 rounded bg-white/5 text-gray-400 font-mono">k</kbd> to move, <kbd className="px-1 py-0.2 rounded bg-white/5 text-gray-400 font-mono">Enter</kbd> to view
-                </>
-              )}
-          </span>
+          <span className="text-ghost">·</span>
+          {pendingShortcut ? (
+            <span className="text-accent">
+              {pendingShortcut === "status" ? "status" : "priority"} armed — press a key, esc cancels
+            </span>
+          ) : (
+            <span className="flex items-center gap-1">
+              <span className="kbd">j</span>
+              <span className="kbd">k</span>
+              move
+              <span className="kbd ml-1.5">↵</span>
+              open
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-3">
           {issueListMeta && (
-            <span>
-              {firstVisibleIssue}-{lastVisibleIssue} of {issueListMeta.total}
+            <span className="tabular-nums">
+              {firstVisibleIssue}–{lastVisibleIssue} of {issueListMeta.total}
             </span>
           )}
           <div className="flex items-center gap-1">
             <button
               onClick={() => issueListMeta && onPageChange(issueListMeta.page - 1)}
               disabled={!issueListMeta?.hasPreviousPage || issuesLoading}
-              className="rounded border border-white/5 px-2 py-0.5 text-[10px] font-semibold text-gray-400 hover:border-white/10 hover:text-gray-200 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded border border-line px-1.5 py-0.5 text-dim transition-colors hover:border-line-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Prev
+              ‹
             </button>
             <button
               onClick={() => issueListMeta && onPageChange(issueListMeta.page + 1)}
               disabled={!issueListMeta?.hasNextPage || issuesLoading}
-              className="rounded border border-white/5 px-2 py-0.5 text-[10px] font-semibold text-gray-400 hover:border-white/10 hover:text-gray-200 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded border border-line px-1.5 py-0.5 text-dim transition-colors hover:border-line-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Next
+              ›
             </button>
           </div>
-          <span>Press <kbd className="px-1 py-0.2 rounded bg-white/5 text-gray-400 font-mono">?</kbd> for help</span>
+          <span className="flex items-center gap-1">
+            <span className="kbd">?</span> help
+          </span>
         </div>
       </footer>
     </main>

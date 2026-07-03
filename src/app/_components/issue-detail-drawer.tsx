@@ -9,6 +9,18 @@ type IssueDetailDrawerProps = {
   onUpdateField: (id: string, field: IssueUpdateField, value: string | null) => void;
 };
 
+const PROPERTY_CONTROL_CLASS =
+  "cursor-pointer rounded-md border border-line bg-raised px-2 py-1 text-xs text-dim transition-colors hover:border-line-strong hover:text-ink focus:outline-none";
+
+function PropertyRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 text-sm">
+      <span className="shrink-0 text-xs text-faint">{label}</span>
+      {children}
+    </div>
+  );
+}
+
 export function IssueDetailDrawer({
   issue,
   users,
@@ -17,34 +29,36 @@ export function IssueDetailDrawer({
   onUpdateField,
 }: IssueDetailDrawerProps) {
   return (
-    <aside className="fixed inset-0 z-40 bg-[#0d111e]/95 border-l border-white/5 custom-blur flex flex-col justify-between animate-fade-in lg:relative lg:inset-auto lg:z-20 lg:w-[450px] lg:shrink-0">
-      <div className="flex-1 overflow-y-auto flex flex-col">
-        <div className="h-16 px-6 border-b border-white/5 flex items-center justify-between shrink-0 bg-[#090c15]/30">
-          <span className="font-mono text-sm font-bold text-indigo-400">
-            {issue.id}
-          </span>
-          <div className="flex items-center gap-2">
+    <aside className="animate-drawer-in fixed inset-0 z-40 flex flex-col border-l border-line bg-surface/95 backdrop-blur-md lg:relative lg:inset-auto lg:z-20 lg:w-[440px] lg:shrink-0 lg:bg-surface">
+      <div className="flex flex-1 flex-col overflow-y-auto">
+        {/* Header */}
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-5">
+          <span className="font-mono text-[13px] font-semibold text-accent">{issue.id}</span>
+          <div className="flex items-center gap-1">
             <button
               onClick={() => onDelete(issue.id)}
               title="Delete Issue"
-              className="p-2 hover:bg-rose-500/10 text-gray-500 hover:text-rose-400 rounded-md transition-all cursor-pointer"
+              aria-label="Delete issue"
+              className="rounded-md p-2 text-faint transition-colors hover:bg-danger/10 hover:text-danger"
             >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
               </svg>
             </button>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-white/5 text-gray-500 hover:text-gray-300 rounded-md transition-all cursor-pointer"
+              aria-label="Close drawer"
+              className="rounded-md p-2 text-faint transition-colors hover:bg-hover hover:text-ink"
             >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
           </div>
         </div>
 
-        <div className="p-6 border-b border-white/5">
+        {/* Title + description */}
+        <div className="border-b border-line p-5">
           <input
             key={`${issue.id}-title`}
             type="text"
@@ -59,8 +73,8 @@ export function IssueDetailDrawer({
                 onUpdateField(issue.id, "title", nextTitle);
               }
             }}
-            className="w-full bg-transparent font-bold text-lg border-0 focus:ring-0 focus:outline-none p-0 text-white placeholder-gray-600 border-b border-transparent focus:border-white/10 pb-1"
-            placeholder="Issue Title"
+            className="w-full border-0 bg-transparent pb-1 text-base font-semibold text-ink placeholder:text-ghost focus:outline-none"
+            placeholder="Issue title"
           />
           <textarea
             key={`${issue.id}-description`}
@@ -71,112 +85,105 @@ export function IssueDetailDrawer({
                 onUpdateField(issue.id, "description", nextDescription);
               }
             }}
-            className="w-full bg-transparent text-sm border-0 focus:ring-0 focus:outline-none p-0 text-gray-300 placeholder-gray-600 resize-none min-h-[100px] mt-4 focus:border-white/10"
-            placeholder="Add a detailed description..."
+            className="mt-3 min-h-[100px] w-full resize-none border-0 bg-transparent text-[13px] leading-relaxed text-dim placeholder:text-ghost focus:outline-none"
+            placeholder="Add a detailed description…"
           />
         </div>
 
-        <div className="p-6 border-b border-white/5 space-y-4">
-          <h3 className="text-gray-500 text-[10px] font-bold uppercase tracking-wider">
+        {/* Properties */}
+        <div className="space-y-3.5 border-b border-line p-5">
+          <h3 className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-faint">
             Properties
           </h3>
 
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-400">Status</span>
+          <PropertyRow label="Status">
             <select
               value={issue.status}
               onChange={(e) => onUpdateField(issue.id, "status", e.target.value as Status)}
-              className="bg-[#090c15] border border-white/5 hover:border-white/10 rounded px-2 py-1 text-xs text-gray-300 focus:outline-none cursor-pointer"
+              className={PROPERTY_CONTROL_CLASS}
             >
               {STATUS_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
               ))}
             </select>
-          </div>
+          </PropertyRow>
 
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-400">Priority</span>
+          <PropertyRow label="Priority">
             <select
               value={issue.priority}
               onChange={(e) => onUpdateField(issue.id, "priority", e.target.value as Priority)}
-              className="bg-[#090c15] border border-white/5 hover:border-white/10 rounded px-2 py-1 text-xs text-gray-300 focus:outline-none cursor-pointer"
+              className={PROPERTY_CONTROL_CLASS}
             >
               {PRIORITY_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
               ))}
             </select>
-          </div>
+          </PropertyRow>
 
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-400">Assignee</span>
+          <PropertyRow label="Assignee">
             <select
               value={issue.assigneeId || ""}
               onChange={(e) => onUpdateField(issue.id, "assigneeId", e.target.value || null)}
-              className="bg-[#090c15] border border-white/5 hover:border-white/10 rounded px-2 py-1 text-xs text-gray-300 focus:outline-none cursor-pointer"
+              className={PROPERTY_CONTROL_CLASS}
             >
               <option value="">Unassigned</option>
               {users.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.name}
-                </option>
+                <option key={user.id} value={user.id}>{user.name}</option>
               ))}
             </select>
-          </div>
+          </PropertyRow>
 
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-400">Due Date</span>
+          <PropertyRow label="Due Date">
             <input
               type="date"
               value={issue.dueDate?.slice(0, 10) ?? ""}
               onChange={(e) => onUpdateField(issue.id, "dueDate", e.target.value || null)}
-              className="bg-[#090c15] border border-white/5 hover:border-white/10 rounded px-2 py-1 text-xs text-gray-300 focus:outline-none cursor-pointer [color-scheme:dark]"
+              className={`${PROPERTY_CONTROL_CLASS} font-mono [color-scheme:dark]`}
             />
-          </div>
+          </PropertyRow>
 
-          <div className="flex items-center justify-between text-sm border-t border-white/5 pt-3">
-            <span className="text-gray-400 flex items-center gap-1.5">
-              <svg className="w-3.5 h-3.5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7a3 3 0 100-6 3 3 0 000 6zM8 7a3 3 0 120 6m0-6a3 3 0 110 6m-3 1a3 3 0 100-6 3 3 0 000 6zm3-5h4M17 13a3 3 0 100-6 3 3 0 000 6z" />
-              </svg>
-              Git Branch
-            </span>
-            <input
-              key={`${issue.id}-gitBranch`}
-              type="text"
-              defaultValue={issue.gitBranch || ""}
-              onBlur={(e) => {
-                const nextBranch = e.currentTarget.value.trim() || null;
-                if (nextBranch !== issue.gitBranch) {
-                  onUpdateField(issue.id, "gitBranch", nextBranch);
-                }
-              }}
-              placeholder="No branch linked"
-              className="bg-[#090c15] border border-white/5 hover:border-white/10 rounded px-2.5 py-0.8 text-xs text-gray-300 focus:outline-none placeholder-gray-600 max-w-[200px] text-right font-mono"
-            />
+          <div className="border-t border-line pt-3.5">
+            <PropertyRow label="Git Branch">
+              <input
+                key={`${issue.id}-gitBranch`}
+                type="text"
+                defaultValue={issue.gitBranch || ""}
+                onBlur={(e) => {
+                  const nextBranch = e.currentTarget.value.trim() || null;
+                  if (nextBranch !== issue.gitBranch) {
+                    onUpdateField(issue.id, "gitBranch", nextBranch);
+                  }
+                }}
+                placeholder="No branch linked"
+                className="max-w-[210px] rounded-md border border-line bg-raised px-2 py-1 text-right font-mono text-[11px] text-dim placeholder:text-ghost transition-colors hover:border-line-strong focus:border-accent/50 focus:outline-none"
+              />
+            </PropertyRow>
           </div>
         </div>
 
-        <div className="p-6 flex-1 flex flex-col">
-          <h3 className="text-gray-500 text-[10px] font-bold uppercase tracking-wider mb-4">
-            Activity Feed
+        {/* Activity timeline */}
+        <div className="flex flex-1 flex-col p-5">
+          <h3 className="mb-4 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-faint">
+            Activity
           </h3>
-          <div className="flex-1 overflow-y-auto space-y-3.5 min-h-[150px] pr-2">
-            {issue.activities.length > 0 ? (
-              issue.activities.map((activity) => (
-                <div key={activity.id} className="text-xs flex gap-2.5 items-start">
-                  <div className="w-1.5 h-1.5 rounded-full bg-indigo-500/50 mt-1.5 shrink-0" />
+          {issue.activities.length > 0 ? (
+            <div className="relative min-h-[120px] flex-1 space-y-4 overflow-y-auto pr-2">
+              <span className="absolute bottom-1 left-[3px] top-1 w-px bg-line" aria-hidden />
+              {issue.activities.map((activity) => (
+                <div key={activity.id} className="relative flex items-start gap-3 pl-0 text-xs">
+                  <span className="relative z-10 mt-1 h-[7px] w-[7px] shrink-0 rounded-full border border-line-strong bg-surface" />
                   <div className="flex-1">
-                    <p className="text-gray-300 leading-normal">{activity.action}</p>
-                    <span className="text-[10px] text-gray-600 block mt-0.5">
+                    <p className="leading-normal text-dim">{activity.action}</p>
+                    <span className="mt-0.5 block font-mono text-[10px] text-ghost">
                       {new Date(activity.timestamp).toLocaleString()}
                     </span>
                   </div>
                 </div>
-              ))
-            ) : (
-              <p className="text-xs text-gray-600 italic">No activity registered.</p>
-            )}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs italic text-ghost">No activity yet.</p>
+          )}
         </div>
       </div>
     </aside>
