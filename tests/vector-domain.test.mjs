@@ -88,9 +88,31 @@ test("validateIssueListQuery parses filters and clamps page size", () => {
     query: "branch work",
     assigneeId: "usr_1",
     activeOnly: true,
+    dueBefore: undefined,
+    overdueOnly: false,
     page: 3,
     pageSize: 100,
   });
+});
+
+test("validateIssueListQuery parses due-date filters", () => {
+  const overdue = domain.validateIssueListQuery(new URLSearchParams({ overdueOnly: "true" }));
+  assert.equal(overdue.ok, true);
+  assert.equal(overdue.data.overdueOnly, true);
+  assert.equal(overdue.data.dueBefore, undefined);
+
+  const before = domain.validateIssueListQuery(new URLSearchParams({ dueBefore: "2026-09-01" }));
+  assert.equal(before.ok, true);
+  assert.equal(before.data.dueBefore, "2026-09-01T00:00:00.000Z");
+  assert.equal(before.data.overdueOnly, false);
+
+  const neither = domain.validateIssueListQuery(new URLSearchParams());
+  assert.equal(neither.ok, true);
+  assert.equal(neither.data.overdueOnly, false);
+  assert.equal(neither.data.dueBefore, undefined);
+
+  assert.deepEqual(domain.validateIssueListQuery(new URLSearchParams({ dueBefore: "someday" })),
+    { ok: false, error: "dueBefore must be a valid date." });
 });
 
 test("validateIssueListQuery rejects invalid filters and pagination", () => {
@@ -264,6 +286,83 @@ test("validateUpdateIssueInput normalizes and validates due dates", () => {
 
   assert.deepEqual(domain.validateUpdateIssueInput({ dueDate: "soon" }),
     { ok: false, error: "dueDate must be a valid date or null." });
+});
+
+test("parseSavedViews tolerates junk and normalizes entries", () => {
+  assert.deepEqual(domain.parseSavedViews(null), []);
+  assert.deepEqual(domain.parseSavedViews("not json {"), []);
+  assert.deepEqual(domain.parseSavedViews('{"views":"wrong shape"}'), []);
+
+  const valid = domain.createSavedView("Urgent VEC", {
+    projectId: "VEC",
+    status: null,
+    priority: domain.PRIORITY.URGENT,
+    query: "",
+    overdueOnly: true,
+    tab: "all",
+  });
+
+  const parsed = domain.parseSavedViews(JSON.stringify([
+    valid,
+    { id: "", name: "missing id", filters: valid.filters },
+    { id: "x", name: "  ", filters: valid.filters },
+    { id: "y", name: "bad filters", filters: { status: "NOT_A_STATUS", priority: null, projectId: null, query: 3, overdueOnly: "yes", tab: "nope" } },
+    "garbage",
+  ]));
+
+  assert.equal(parsed.length, 2);
+  assert.deepEqual(parsed[0], valid);
+  // Malformed filter values are normalized rather than dropping the view.
+  assert.deepEqual(parsed[1], {
+    id: "y",
+    name: "bad filters",
+    filters: { projectId: null, status: null, priority: null, query: "", overdueOnly: false, tab: "all" },
+  });
+
+  const roundTrip = domain.parseSavedViews(domain.serializeSavedViews(parsed));
+  assert.deepEqual(roundTrip, parsed);
+});
+
+test("buildStatusCounts and buildPriorityCounts default every key and ignore unknowns", () => {
+  const statusCounts = domain.buildStatusCounts([
+    { status: domain.STATUS.TODO, count: 4 },
+    { status: domain.STATUS.DONE, count: 2 },
+    { status: "NOT_A_STATUS", count: 99 },
+  ]);
+  assert.deepEqual(statusCounts, {
+    BACKLOG: 0,
+    TODO: 4,
+    IN_PROGRESS: 0,
+    DONE: 2,
+    CANCELED: 0,
+  });
+
+  const priorityCounts = domain.buildPriorityCounts([
+    { priority: domain.PRIORITY.URGENT, count: 1 },
+    { priority: "BLOCKER", count: 7 },
+  ]);
+  assert.deepEqual(priorityCounts, {
+    URGENT: 1,
+    HIGH: 0,
+    MEDIUM: 0,
+    LOW: 0,
+    NO_PRIORITY: 0,
+  });
+});
+
+test("validateCommentInput trims and bounds the comment body", () => {
+  const valid = domain.validateCommentInput({ body: "  Ship it after review.  " });
+  assert.equal(valid.ok, true);
+  assert.deepEqual(valid.data, { body: "Ship it after review." });
+
+  assert.deepEqual(domain.validateCommentInput({ body: "   " }),
+    { ok: false, error: "Comment body is required." });
+  assert.deepEqual(domain.validateCommentInput({}),
+    { ok: false, error: "Comment body is required." });
+  assert.deepEqual(domain.validateCommentInput("not an object"),
+    { ok: false, error: "Request body must be an object." });
+  assert.deepEqual(domain.validateCommentInput({ body: "x".repeat(4001) }),
+    { ok: false, error: "Comment body must be 4000 characters or fewer." });
 });
 
 test("isIssueOverdue flags past-due open issues only", () => {

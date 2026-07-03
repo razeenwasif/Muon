@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import type { Issue, IssueUpdateField, Priority, Status, User } from "@/lib/vector-domain";
+import type { Issue, IssueFilterTab, IssueUpdateField, Priority, Status, User } from "@/lib/vector-domain";
 
 export type GitSyncLog = {
   branches: string[];
@@ -27,7 +27,7 @@ export type LoginDraft = {
   password: string;
 };
 
-export type FilterTab = "all" | "assigned" | "my-active";
+export type FilterTab = IssueFilterTab;
 
 export type PendingShortcut = "status" | "priority" | null;
 

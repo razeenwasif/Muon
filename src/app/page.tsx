@@ -11,7 +11,10 @@ import { useGitSync } from "@/app/_hooks/use-git-sync";
 import { useIssueActions } from "@/app/_hooks/use-issue-actions";
 import { useIssueList } from "@/app/_hooks/use-issue-list";
 import { useKeyboardShortcuts } from "@/app/_hooks/use-keyboard-shortcuts";
+import { useSavedViews } from "@/app/_hooks/use-saved-views";
+import { useStats } from "@/app/_hooks/use-stats";
 import { useWorkspaceData } from "@/app/_hooks/use-workspace-data";
+import type { SavedView } from "@/lib/vector-domain";
 
 // Structural rationale: this component previously owned every piece of
 // dashboard state (~20 useState) plus fetching, auth, git sync, backup, and
@@ -30,12 +33,14 @@ export default function Dashboard() {
     currentUser: auth.currentUser,
     ready: !workspace.loading,
   });
+  const { stats, refreshStats } = useStats({ ready: !workspace.loading });
   const actions = useIssueActions({
     currentUser: auth.currentUser,
     projects: workspace.projects,
     currentPage: issueList.issueListMeta?.page ?? 1,
     refreshIssues: issueList.refreshIssues,
     refreshProjects: workspace.refreshProjects,
+    refreshStats,
     onIssueDeleted: () => setSelectedIssueId(null),
   });
   const gitSync = useGitSync({
@@ -43,6 +48,29 @@ export default function Dashboard() {
     refreshAfterSync: actions.refreshAfterMutation,
   });
   const backup = useBackupExport({ currentUser: auth.currentUser });
+  const { savedViews, saveView, deleteView } = useSavedViews();
+
+  const handleSaveView = () => {
+    const name = prompt("Name this view:");
+    if (!name?.trim()) return;
+    saveView(name, {
+      projectId: issueList.selectedProjectId,
+      status: issueList.selectedStatus,
+      priority: issueList.selectedPriority,
+      query: issueList.searchQuery,
+      overdueOnly: issueList.overdueOnly,
+      tab: issueList.activeFilterTab,
+    });
+  };
+
+  const handleApplyView = (view: SavedView) => {
+    issueList.setSelectedProjectId(view.filters.projectId);
+    issueList.setSelectedStatus(view.filters.status);
+    issueList.setSelectedPriority(view.filters.priority);
+    issueList.setSearchQuery(view.filters.query);
+    issueList.setOverdueOnly(view.filters.overdueOnly);
+    issueList.setActiveFilterTab(view.filters.tab);
+  };
 
   const activeIssue = issueList.issues.find((issue) => issue.id === selectedIssueId);
 
@@ -121,6 +149,10 @@ export default function Dashboard() {
     <div className="flex h-dvh flex-col overflow-hidden bg-canvas text-ink lg:flex-row">
       <DashboardSidebar
         projects={workspace.projects}
+        stats={stats}
+        savedViews={savedViews}
+        onApplyView={handleApplyView}
+        onDeleteView={deleteView}
         currentUser={auth.currentUser}
         loginDraft={auth.loginDraft}
         loginError={auth.loginError}
@@ -151,12 +183,15 @@ export default function Dashboard() {
         selectedStatus={issueList.selectedStatus}
         selectedPriority={issueList.selectedPriority}
         searchQuery={issueList.searchQuery}
+        overdueOnly={issueList.overdueOnly}
         pendingShortcut={pendingShortcut}
         searchInputRef={searchInputRef}
         onSearchChange={issueList.setSearchQuery}
         onProjectFilterChange={issueList.setSelectedProjectId}
         onStatusFilterChange={issueList.setSelectedStatus}
         onPriorityFilterChange={issueList.setSelectedPriority}
+        onOverdueOnlyChange={issueList.setOverdueOnly}
+        onSaveView={handleSaveView}
         onResetFilters={issueList.resetFilters}
         onCreateIssue={() => setCreateModalOpen(true)}
         onPageChange={(page) => void issueList.refreshIssues(page)}
@@ -170,6 +205,7 @@ export default function Dashboard() {
           onClose={() => setSelectedIssueId(null)}
           onDelete={(issueId) => void actions.deleteIssue(issueId)}
           onUpdateField={(id, field, value) => void actions.updateIssueField(id, field, value)}
+          onAddComment={actions.addComment}
         />
       )}
 

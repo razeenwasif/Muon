@@ -17,12 +17,15 @@ type IssueWorkspaceProps = {
   selectedStatus: Status | null;
   selectedPriority: Priority | null;
   searchQuery: string;
+  overdueOnly: boolean;
   pendingShortcut: PendingShortcut;
   searchInputRef: RefObject<HTMLInputElement | null>;
   onSearchChange: (value: string) => void;
   onProjectFilterChange: (projectId: string | null) => void;
   onStatusFilterChange: (status: Status | null) => void;
   onPriorityFilterChange: (priority: Priority | null) => void;
+  onOverdueOnlyChange: (overdueOnly: boolean) => void;
+  onSaveView: () => void;
   onResetFilters: () => void;
   onCreateIssue: () => void;
   onPageChange: (page: number) => void;
@@ -59,12 +62,15 @@ export function IssueWorkspace({
   selectedStatus,
   selectedPriority,
   searchQuery,
+  overdueOnly,
   pendingShortcut,
   searchInputRef,
   onSearchChange,
   onProjectFilterChange,
   onStatusFilterChange,
   onPriorityFilterChange,
+  onOverdueOnlyChange,
+  onSaveView,
   onResetFilters,
   onCreateIssue,
   onPageChange,
@@ -76,7 +82,7 @@ export function IssueWorkspace({
   const lastVisibleIssue = issueListMeta
     ? Math.min(issueListMeta.page * issueListMeta.pageSize, issueListMeta.total)
     : filteredIssues.length;
-  const hasActiveFilters = Boolean(selectedProjectId || selectedStatus || selectedPriority || searchQuery);
+  const hasActiveFilters = Boolean(selectedProjectId || selectedStatus || selectedPriority || searchQuery || overdueOnly);
 
   return (
     <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-canvas">
@@ -182,13 +188,33 @@ export function IssueWorkspace({
           ))}
         </select>
 
+        <button
+          onClick={() => onOverdueOnlyChange(!overdueOnly)}
+          className={`flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+            overdueOnly
+              ? "border-danger/40 bg-danger/10 text-danger"
+              : "border-line bg-raised text-dim hover:border-line-strong hover:text-ink"
+          }`}
+        >
+          <span className={`h-1.5 w-1.5 rounded-full ${overdueOnly ? "bg-danger" : "bg-ghost"}`} />
+          Overdue
+        </button>
+
         {hasActiveFilters && (
-          <button
-            onClick={onResetFilters}
-            className="shrink-0 font-medium text-accent transition-opacity hover:opacity-80 md:ml-auto"
-          >
-            Reset
-          </button>
+          <span className="flex shrink-0 items-center gap-2.5 md:ml-auto">
+            <button
+              onClick={onSaveView}
+              className="font-medium text-dim transition-colors hover:text-ink"
+            >
+              Save view
+            </button>
+            <button
+              onClick={onResetFilters}
+              className="font-medium text-accent transition-opacity hover:opacity-80"
+            >
+              Reset
+            </button>
+          </span>
         )}
       </section>
 

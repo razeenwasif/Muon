@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { PRIORITY_OPTIONS, STATUS_OPTIONS } from "@/app/_components/issue-options";
-import type { Issue, IssueUpdateField, Priority, Status, User } from "@/lib/vector-domain";
+import { MAX_COMMENT_LENGTH, type Issue, type IssueUpdateField, type Priority, type Status, type User } from "@/lib/vector-domain";
 
 type IssueDetailDrawerProps = {
   issue: Issue;
@@ -7,6 +8,7 @@ type IssueDetailDrawerProps = {
   onClose: () => void;
   onDelete: (issueId: string) => void;
   onUpdateField: (id: string, field: IssueUpdateField, value: string | null) => void;
+  onAddComment: (id: string, body: string) => Promise<void>;
 };
 
 const PROPERTY_CONTROL_CLASS =
@@ -21,12 +23,66 @@ function PropertyRow({ label, children }: { label: string; children: React.React
   );
 }
 
+function CommentComposer({
+  issueId,
+  onAddComment,
+}: {
+  issueId: string;
+  onAddComment: (id: string, body: string) => Promise<void>;
+}) {
+  const [draft, setDraft] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const submit = async () => {
+    const body = draft.trim();
+    if (!body || submitting) return;
+    setSubmitting(true);
+    try {
+      await onAddComment(issueId, body);
+      setDraft("");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="mt-3 space-y-2">
+      <textarea
+        value={draft}
+        maxLength={MAX_COMMENT_LENGTH}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            void submit();
+          }
+        }}
+        placeholder="Leave a comment…"
+        className="min-h-[64px] w-full resize-none rounded-md border border-line bg-raised px-2.5 py-2 text-xs leading-relaxed text-ink placeholder:text-ghost transition-colors hover:border-line-strong focus:border-accent/50 focus:outline-none"
+      />
+      <div className="flex items-center justify-between">
+        <span className="font-mono text-[10px] text-ghost">
+          <span className="kbd">⌘</span> <span className="kbd">↵</span> to send
+        </span>
+        <button
+          onClick={() => void submit()}
+          disabled={!draft.trim() || submitting}
+          className="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-40"
+        >
+          {submitting ? "Posting…" : "Comment"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function IssueDetailDrawer({
   issue,
   users,
   onClose,
   onDelete,
   onUpdateField,
+  onAddComment,
 }: IssueDetailDrawerProps) {
   return (
     <aside className="animate-drawer-in fixed inset-0 z-40 flex flex-col border-l border-line bg-surface/95 backdrop-blur-md lg:relative lg:inset-auto lg:z-20 lg:w-[440px] lg:shrink-0 lg:bg-surface">
@@ -159,6 +215,36 @@ export function IssueDetailDrawer({
               />
             </PropertyRow>
           </div>
+        </div>
+
+        {/* Comments */}
+        <div className="border-b border-line p-5">
+          <h3 className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-faint">
+            Comments{issue.comments.length > 0 && <span className="ml-1.5 text-ghost">{issue.comments.length}</span>}
+          </h3>
+          {issue.comments.length > 0 && (
+            <div className="mt-3 space-y-3">
+              {issue.comments.map((comment) => (
+                <div key={comment.id} className="rounded-lg border border-line bg-raised p-3">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent/15 font-mono text-[9px] font-bold text-accent">
+                      {comment.author?.name?.[0] ?? "·"}
+                    </span>
+                    <span className="text-xs font-medium text-ink">
+                      {comment.author?.name ?? "Former user"}
+                    </span>
+                    <span className="ml-auto font-mono text-[10px] text-ghost">
+                      {new Date(comment.createdAt).toLocaleString()}
+                    </span>
+                  </div>
+                  <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-dim">
+                    {comment.body}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+          <CommentComposer issueId={issue.id} onAddComment={onAddComment} />
         </div>
 
         {/* Activity timeline */}

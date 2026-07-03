@@ -1,8 +1,12 @@
 import type { FilterTab, LoginDraft } from "@/app/_components/dashboard-types";
-import type { Project, User } from "@/lib/vector-domain";
+import type { IssueStats, Project, SavedView, User } from "@/lib/vector-domain";
 
 type DashboardSidebarProps = {
   projects: Project[];
+  stats: IssueStats | null;
+  savedViews: SavedView[];
+  onApplyView: (view: SavedView) => void;
+  onDeleteView: (id: string) => void;
   currentUser: User | null;
   loginDraft: LoginDraft;
   loginError: string | null;
@@ -58,8 +62,23 @@ function NavButton({
   );
 }
 
+function InsightRow({ label, value, danger }: { label: string; value: number; danger?: boolean }) {
+  return (
+    <div className="flex items-center justify-between text-xs">
+      <span className="text-faint">{label}</span>
+      <span className={`font-mono tabular-nums ${danger && value > 0 ? "font-semibold text-danger" : "text-dim"}`}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
 export function DashboardSidebar({
   projects,
+  stats,
+  savedViews,
+  onApplyView,
+  onDeleteView,
   currentUser,
   loginDraft,
   loginError,
@@ -148,6 +167,42 @@ export function DashboardSidebar({
           </ul>
         </nav>
 
+        {/* Saved views */}
+        {savedViews.length > 0 && (
+          <div className="border-t border-line px-4 py-4">
+            <h3 className="mb-2 px-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-faint">
+              Saved Views
+            </h3>
+            <ul className="space-y-0.5">
+              {savedViews.map((view) => (
+                <li key={view.id} className="group relative">
+                  <NavButton
+                    active={false}
+                    onClick={() => onApplyView(view)}
+                    icon={
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
+                      </svg>
+                    }
+                  >
+                    {view.name}
+                  </NavButton>
+                  <button
+                    onClick={() => onDeleteView(view.id)}
+                    aria-label={`Delete saved view ${view.name}`}
+                    title="Delete view"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-ghost opacity-0 transition-opacity hover:text-danger focus-visible:opacity-100 group-hover:opacity-100"
+                  >
+                    <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* Projects */}
         <div className="border-t border-line px-4 py-4">
           <h3 className="mb-2 px-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-faint">
@@ -183,6 +238,23 @@ export function DashboardSidebar({
             ))}
           </ul>
         </div>
+
+        {/* Insights */}
+        {stats && (
+          <div className="border-t border-line px-4 py-4">
+            <h3 className="mb-2 px-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-faint">
+              Insights
+            </h3>
+            <div className="space-y-1.5 px-2.5">
+              <InsightRow
+                label="Open issues"
+                value={stats.byStatus.BACKLOG + stats.byStatus.TODO + stats.byStatus.IN_PROGRESS}
+              />
+              <InsightRow label="Overdue" value={stats.overdue} danger />
+              <InsightRow label="Events · 7d" value={stats.activityLast7Days} />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Session + actions */}

@@ -29,6 +29,7 @@ type IssueActionsOptions = {
   currentPage: number;
   refreshIssues: (page?: number) => Promise<void>;
   refreshProjects: () => Promise<void>;
+  refreshStats: () => Promise<void>;
   // Called as soon as the server confirms a delete, before the refetch, so
   // the caller can close the detail drawer without waiting on the refresh.
   onIssueDeleted: (id: string) => void;
@@ -42,6 +43,7 @@ export function useIssueActions({
   currentPage,
   refreshIssues,
   refreshProjects,
+  refreshStats,
   onIssueDeleted,
 }: IssueActionsOptions) {
   // The draft always starts with a project id; if it is ever cleared,
@@ -49,8 +51,8 @@ export function useIssueActions({
   const [newIssue, setNewIssue] = useState<NewIssueDraft>(createEmptyDraft("VEC"));
 
   const refreshAfterMutation = useCallback(async () => {
-    await Promise.all([refreshIssues(currentPage), refreshProjects()]);
-  }, [currentPage, refreshIssues, refreshProjects]);
+    await Promise.all([refreshIssues(currentPage), refreshProjects(), refreshStats()]);
+  }, [currentPage, refreshIssues, refreshProjects, refreshStats]);
 
   const updateIssueField = useCallback(async (
     id: string,
@@ -83,6 +85,19 @@ export function useIssueActions({
     await refreshAfterMutation();
   }, [currentUser, onIssueDeleted, refreshAfterMutation]);
 
+  const addComment = useCallback(async (id: string, body: string) => {
+    if (!currentUser) {
+      alert("Sign in before commenting.");
+      return;
+    }
+
+    await apiJson<Issue>(`/api/issues/${encodeURIComponent(id)}/comments`, {
+      method: "POST",
+      body: JSON.stringify({ body }),
+    });
+    await refreshAfterMutation();
+  }, [currentUser, refreshAfterMutation]);
+
   // Returns true when the issue was created, so the caller knows to close
   // the create modal.
   const createIssue = useCallback(async () => {
@@ -105,10 +120,10 @@ export function useIssueActions({
       }),
     });
 
-    await Promise.all([refreshIssues(1), refreshProjects()]);
+    await Promise.all([refreshIssues(1), refreshProjects(), refreshStats()]);
     setNewIssue(createEmptyDraft(projectId));
     return true;
-  }, [currentUser, newIssue, projects, refreshIssues, refreshProjects]);
+  }, [currentUser, newIssue, projects, refreshIssues, refreshProjects, refreshStats]);
 
   return {
     newIssue,
@@ -116,6 +131,7 @@ export function useIssueActions({
     updateIssueField,
     deleteIssue,
     createIssue,
+    addComment,
     refreshAfterMutation,
   };
 }

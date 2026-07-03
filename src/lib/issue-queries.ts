@@ -10,6 +10,10 @@ export const issueInclude = {
   activities: {
     orderBy: { timestamp: "desc" },
   },
+  comments: {
+    orderBy: { createdAt: "asc" },
+    include: { author: { select: publicUserSelect } },
+  },
 } satisfies Prisma.IssueInclude;
 
 // Issue ids are "<PROJECT>-<number>", so string ordering cannot find the

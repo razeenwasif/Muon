@@ -17,14 +17,23 @@ import {
 } from "@/lib/vector-domain";
 
 export const GET = withRouteErrors("GET /api/issues", async (request: NextRequest) => {
-  const { projectId, status, priority, query, assigneeId, activeOnly, page, pageSize } =
+  const { projectId, status, priority, query, assigneeId, activeOnly, dueBefore, overdueOnly, page, pageSize } =
     unwrapValidation(validateIssueListQuery(request.nextUrl.searchParams));
+
+  // Overdue means "due in the past and still open", so it shares the
+  // closed-status exclusion with activeOnly. A `lt` filter on dueDate never
+  // matches NULL, which is what keeps undated issues out of due-date views.
+  const excludeClosed = activeOnly || overdueOnly;
+  const dueBeforeLimit = overdueOnly ? new Date() : dueBefore ? new Date(dueBefore) : undefined;
 
   const where: Prisma.IssueWhereInput = {
     projectId,
-    status: activeOnly ? { notIn: [STATUS.DONE, STATUS.CANCELED] } : status,
+    status: excludeClosed
+      ? { equals: status, notIn: [STATUS.DONE, STATUS.CANCELED] }
+      : status,
     priority,
     assigneeId,
+    dueDate: dueBeforeLimit ? { lt: dueBeforeLimit } : undefined,
     OR: query
       ? [
           { id: { contains: query } },

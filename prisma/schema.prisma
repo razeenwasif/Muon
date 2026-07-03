@@ -7,14 +7,15 @@ generator client {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
+  id           String    @id @default(uuid())
+  email        String    @unique
   name         String
   avatarUrl    String?
   passwordHash String
   passwordSalt String
-  assigned     Issue[]  @relation("AssigneeRelation")
-  created      Issue[]  @relation("CreatorRelation")
+  assigned     Issue[]   @relation("AssigneeRelation")
+  created      Issue[]   @relation("CreatorRelation")
+  comments     Comment[]
 
   @@index([email])
   @@index([name])
@@ -47,8 +48,9 @@ model Issue {
 
   creatorId   String?
   creator     User?    @relation("CreatorRelation", fields: [creatorId], references: [id])
-  
+
   activities  Activity[]
+  comments    Comment[]
 
   @@index([projectId])
   @@index([status])
@@ -56,6 +58,19 @@ model Issue {
   @@index([updatedAt])
   @@index([projectId, status])
   @@index([projectId, priority])
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  issueId   String
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([issueId])
+  @@index([createdAt])
 }
 
 model Activity {

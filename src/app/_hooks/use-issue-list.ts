@@ -21,6 +21,7 @@ type IssueListRequest = {
   selectedStatus: Status | null;
   selectedPriority: Priority | null;
   searchQuery: string;
+  overdueOnly: boolean;
   page: number;
 };
 
@@ -31,6 +32,7 @@ const buildIssueListUrl = ({
   selectedStatus,
   selectedPriority,
   searchQuery,
+  overdueOnly,
   page,
 }: IssueListRequest) => {
   const params = new URLSearchParams({
@@ -42,6 +44,7 @@ const buildIssueListUrl = ({
   if (selectedStatus) params.set("status", selectedStatus);
   if (selectedPriority) params.set("priority", selectedPriority);
   if (searchQuery.trim()) params.set("query", searchQuery.trim());
+  if (overdueOnly) params.set("overdueOnly", "true");
   if ((activeFilterTab === "assigned" || activeFilterTab === "my-active") && currentUserId) {
     params.set("assigneeId", currentUserId);
   }
@@ -77,6 +80,7 @@ export function useIssueList({ currentUser, ready }: IssueListOptions) {
   const [selectedStatus, setSelectedStatus] = useState<Status | null>(null);
   const [selectedPriority, setSelectedPriority] = useState<Priority | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [overdueOnly, setOverdueOnly] = useState(false);
   const [activeFilterTab, setActiveFilterTab] = useState<FilterTab>("all");
 
   const [focusedIndex, setFocusedIndex] = useState(0);
@@ -98,6 +102,7 @@ export function useIssueList({ currentUser, ready }: IssueListOptions) {
         selectedStatus,
         selectedPriority,
         searchQuery,
+        overdueOnly,
         page,
       }));
       setIssues(response.data);
@@ -109,6 +114,7 @@ export function useIssueList({ currentUser, ready }: IssueListOptions) {
   }, [
     activeFilterTab,
     currentUser,
+    overdueOnly,
     searchQuery,
     selectedPriority,
     selectedProjectId,
@@ -128,6 +134,7 @@ export function useIssueList({ currentUser, ready }: IssueListOptions) {
     setSelectedStatus(null);
     setSelectedPriority(null);
     setSearchQuery("");
+    setOverdueOnly(false);
   }, []);
 
   const safeFocusedIndex = issues.length === 0
@@ -147,6 +154,8 @@ export function useIssueList({ currentUser, ready }: IssueListOptions) {
     setSelectedPriority,
     searchQuery,
     setSearchQuery,
+    overdueOnly,
+    setOverdueOnly,
     activeFilterTab,
     setActiveFilterTab,
     focusedIndex: safeFocusedIndex,

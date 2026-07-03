@@ -52,6 +52,15 @@ export type Activity = {
   timestamp: string;
 };
 
+export type IssueComment = {
+  id: string;
+  issueId: string;
+  body: string;
+  createdAt: string;
+  authorId: string | null;
+  author: User | null;
+};
+
 export type Issue = {
   id: string;
   title: string;
@@ -69,6 +78,7 @@ export type Issue = {
   creatorId: string | null;
   creator: User | null;
   activities: Activity[];
+  comments: IssueComment[];
 };
 
 export type IssueListQuery = {
@@ -78,6 +88,10 @@ export type IssueListQuery = {
   query: string;
   assigneeId?: string;
   activeOnly: boolean;
+  // Limits results to issues due strictly before this ISO timestamp.
+  dueBefore?: string;
+  // Limits results to overdue issues (due in the past, not DONE/CANCELED).
+  overdueOnly: boolean;
   page: number;
   pageSize: number;
 };
@@ -203,6 +217,98 @@ export const getEmptyProjectCounts = (): ProjectCounts => ({
   canceled: 0,
 });
 
+export type IssueFilterTab = "all" | "assigned" | "my-active";
+
+export type SavedViewFilters = {
+  projectId: string | null;
+  status: Status | null;
+  priority: Priority | null;
+  query: string;
+  overdueOnly: boolean;
+  tab: IssueFilterTab;
+};
+
+export type SavedView = {
+  id: string;
+  name: string;
+  filters: SavedViewFilters;
+};
+
+const FILTER_TABS: IssueFilterTab[] = ["all", "assigned", "my-active"];
+
+const normalizeSavedViewFilters = (value: unknown): SavedViewFilters => {
+  const raw = isRecord(value) ? value : {};
+  return {
+    projectId: typeof raw.projectId === "string" && raw.projectId ? raw.projectId : null,
+    status: isStatus(raw.status) ? raw.status : null,
+    priority: isPriority(raw.priority) ? raw.priority : null,
+    query: typeof raw.query === "string" ? raw.query : "",
+    overdueOnly: raw.overdueOnly === true,
+    tab: FILTER_TABS.includes(raw.tab as IssueFilterTab) ? (raw.tab as IssueFilterTab) : "all",
+  };
+};
+
+// Saved views live in localStorage (Vector is local-first), so parsing must
+// survive any historical or hand-edited payload without throwing.
+export const parseSavedViews = (raw: string | null): SavedView[] => {
+  if (!raw) return [];
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(parsed)) return [];
+
+  const views: SavedView[] = [];
+  for (const entry of parsed) {
+    if (!isRecord(entry)) continue;
+    const id = typeof entry.id === "string" ? entry.id : "";
+    const name = typeof entry.name === "string" ? entry.name.trim() : "";
+    if (!id || !name) continue;
+    views.push({ id, name, filters: normalizeSavedViewFilters(entry.filters) });
+  }
+  return views;
+};
+
+export const serializeSavedViews = (views: SavedView[]): string => JSON.stringify(views);
+
+export const createSavedView = (name: string, filters: SavedViewFilters): SavedView => ({
+  id: crypto.randomUUID(),
+  name: name.trim(),
+  filters: normalizeSavedViewFilters(filters),
+});
+
+export type IssueStats = {
+  totals: { issues: number; projects: number; users: number };
+  byStatus: Record<Status, number>;
+  byPriority: Record<Priority, number>;
+  overdue: number;
+  activityLast7Days: number;
+  generatedAt: string;
+};
+
+export const buildStatusCounts = (
+  rows: Array<{ status: string; count: number }>
+): Record<Status, number> => {
+  const counts = Object.fromEntries(STATUSES.map((status) => [status, 0])) as Record<Status, number>;
+  for (const row of rows) {
+    if (isStatus(row.status)) counts[row.status] += row.count;
+  }
+  return counts;
+};
+
+export const buildPriorityCounts = (
+  rows: Array<{ priority: string; count: number }>
+): Record<Priority, number> => {
+  const counts = Object.fromEntries(PRIORITIES.map((priority) => [priority, 0])) as Record<Priority, number>;
+  for (const row of rows) {
+    if (isPriority(row.priority)) counts[row.priority] += row.count;
+  }
+  return counts;
+};
+
 export const isIssueOverdue = (
   dueDate: string | null,
   status: string,
@@ -293,6 +399,7 @@ export const buildIssueUpdatePlan = (
 export const validateIssueListQuery = (searchParams: URLSearchParams): ValidationResult<IssueListQuery> => {
   const statusParam = optionalQueryString(searchParams.get("status"));
   const priorityParam = optionalQueryString(searchParams.get("priority"));
+  const dueBeforeParam = optionalQueryString(searchParams.get("dueBefore"));
   const page = parsePositiveInt(searchParams.get("page"), 1, 100_000);
   const pageSize = parsePositiveInt(searchParams.get("pageSize"), 50, 100);
 
@@ -300,6 +407,9 @@ export const validateIssueListQuery = (searchParams: URLSearchParams): Validatio
   if (!pageSize.ok) return pageSize;
   if (statusParam && !isStatus(statusParam)) return { ok: false, error: "Invalid status." };
   if (priorityParam && !isPriority(priorityParam)) return { ok: false, error: "Invalid priority." };
+  if (dueBeforeParam && Number.isNaN(Date.parse(dueBeforeParam))) {
+    return { ok: false, error: "dueBefore must be a valid date." };
+  }
   const status = statusParam as Status | undefined;
   const priority = priorityParam as Priority | undefined;
 
@@ -312,6 +422,8 @@ export const validateIssueListQuery = (searchParams: URLSearchParams): Validatio
       query: searchParams.get("query")?.trim() ?? "",
       assigneeId: optionalQueryString(searchParams.get("assigneeId")),
       activeOnly: parseBooleanQueryFlag(searchParams.get("activeOnly")),
+      dueBefore: dueBeforeParam ? new Date(dueBeforeParam).toISOString() : undefined,
+      overdueOnly: parseBooleanQueryFlag(searchParams.get("overdueOnly")),
       page: page.data,
       pageSize: pageSize.data,
     },
@@ -358,6 +470,24 @@ export const validateCreateIssueInput = (value: unknown): ValidationResult<Creat
       dueDate: dueDate.data ?? null,
     },
   };
+};
+
+export const MAX_COMMENT_LENGTH = 4000;
+
+export const validateCommentInput = (value: unknown): ValidationResult<{ body: string }> => {
+  if (!isRecord(value)) {
+    return { ok: false, error: "Request body must be an object." };
+  }
+
+  const body = typeof value.body === "string" ? value.body.trim() : "";
+  if (!body) {
+    return { ok: false, error: "Comment body is required." };
+  }
+  if (body.length > MAX_COMMENT_LENGTH) {
+    return { ok: false, error: `Comment body must be ${MAX_COMMENT_LENGTH} characters or fewer.` };
+  }
+
+  return { ok: true, data: { body } };
 };
 
 export const validateLoginInput = (value: unknown): ValidationResult<LoginInput> => {

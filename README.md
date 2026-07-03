@@ -59,13 +59,19 @@ The seeded demo password is `vector-demo`.
 
 State-changing API calls require same-origin requests and the `x-vector-action` header. Use `x-vector-action: mutation` for normal mutations and `x-vector-action: git-sync` for local git sync.
 
-`POST /api/issues` and `PUT /api/issues/[id]` accept an optional `dueDate` (any parseable date string, normalized to ISO-8601; `null` or `""` clears it). Issue responses include `dueDate`.
+`POST /api/issues` and `PUT /api/issues/[id]` accept an optional `dueDate` (any parseable date string, normalized to ISO-8601; `null` or `""` clears it). Issue responses include `dueDate` and `comments`.
 
-- `GET /api/issues?projectId=&status=&priority=&query=&assigneeId=&activeOnly=&page=&pageSize=`
+`GET /api/issues` supports `overdueOnly=true` (past-due issues that are not DONE/CANCELED) and `dueBefore=<date>`. `POST /api/issues/[id]/comments` adds an authenticated comment (`{ "body": "..." }`, max 4000 chars) and logs an activity. `GET /api/stats` returns issue totals, per-status/per-priority counts, the overdue count, and activity volume for the past 7 days.
+
+Saved filter views are stored client-side in `localStorage` — they are per-browser, in keeping with Vector being local-first.
+
+- `GET /api/issues?projectId=&status=&priority=&query=&assigneeId=&activeOnly=&overdueOnly=&dueBefore=&page=&pageSize=`
 - `POST /api/issues`
 - `PUT /api/issues/[id]`
 - `DELETE /api/issues/[id]`
+- `POST /api/issues/[id]/comments`
 - `GET /api/projects`
+- `GET /api/stats`
 - `GET /api/users`
 - `GET /api/auth/session`
 - `POST /api/auth/session`
@@ -112,4 +118,4 @@ For off-site recovery, schedule `npm run db:backup` from the host and copy the g
 
 ## Test Coverage
 
-The current test suite covers shared request validation, password verification, request security checks, issue update activity planning, issue-list query parsing, due-date validation and overdue detection, backup retention, and keyboard shortcut/focus helpers.
+The current test suite covers shared request validation, password verification, request security checks, issue update activity planning, issue-list query parsing (including due-date filters), due-date validation and overdue detection, comment validation, stats tallying, saved-view parsing, database bootstrap, backup retention, and keyboard shortcut/focus helpers.
