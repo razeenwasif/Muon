@@ -2,7 +2,7 @@
 
 import React, { useCallback, useRef, useState } from "react";
 import { DashboardSidebar } from "@/app/_components/dashboard-sidebar";
-import { CreateIssueModal, GitSyncPanel, KeyboardShortcutsModal } from "@/app/_components/dashboard-modals";
+import { CreateIssueModal, GitSyncPanel, KeyboardShortcutsModal, StatsPanel } from "@/app/_components/dashboard-modals";
 import { IssueDetailDrawer } from "@/app/_components/issue-detail-drawer";
 import { IssueWorkspace } from "@/app/_components/issue-workspace";
 import { useAuth } from "@/app/_hooks/use-auth";
@@ -26,6 +26,7 @@ export default function Dashboard() {
   const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false);
+  const [statsPanelOpen, setStatsPanelOpen] = useState(false);
 
   const auth = useAuth();
   const workspace = useWorkspaceData({ onSessionUser: auth.setCurrentUser });
@@ -58,7 +59,7 @@ export default function Dashboard() {
       status: issueList.selectedStatus,
       priority: issueList.selectedPriority,
       query: issueList.searchQuery,
-      overdueOnly: issueList.overdueOnly,
+      due: issueList.dueFilter,
       tab: issueList.activeFilterTab,
     });
   };
@@ -68,7 +69,7 @@ export default function Dashboard() {
     issueList.setSelectedStatus(view.filters.status);
     issueList.setSelectedPriority(view.filters.priority);
     issueList.setSearchQuery(view.filters.query);
-    issueList.setOverdueOnly(view.filters.overdueOnly);
+    issueList.setDueFilter(view.filters.due);
     issueList.setActiveFilterTab(view.filters.tab);
   };
 
@@ -78,6 +79,7 @@ export default function Dashboard() {
   const closeCreateModal = useCallback(() => setCreateModalOpen(false), []);
   const toggleShortcutsHelp = useCallback(() => setShortcutsHelpOpen((prev) => !prev), []);
   const closeShortcutsHelp = useCallback(() => setShortcutsHelpOpen(false), []);
+  const closeStatsPanel = useCallback(() => setStatsPanelOpen(false), []);
 
   const { pendingShortcut } = useKeyboardShortcuts({
     issues: issueList.issues,
@@ -94,6 +96,8 @@ export default function Dashboard() {
     shortcutsHelpOpen,
     toggleShortcutsHelp,
     closeShortcutsHelp,
+    statsPanelOpen,
+    closeStatsPanel,
     gitPanelOpen: gitSync.gitPanelOpen,
     closeGitPanel: gitSync.closeGitPanel,
     updateIssueField: actions.updateIssueField,
@@ -153,6 +157,7 @@ export default function Dashboard() {
         savedViews={savedViews}
         onApplyView={handleApplyView}
         onDeleteView={deleteView}
+        onOpenStats={() => setStatsPanelOpen(true)}
         currentUser={auth.currentUser}
         loginDraft={auth.loginDraft}
         loginError={auth.loginError}
@@ -183,14 +188,14 @@ export default function Dashboard() {
         selectedStatus={issueList.selectedStatus}
         selectedPriority={issueList.selectedPriority}
         searchQuery={issueList.searchQuery}
-        overdueOnly={issueList.overdueOnly}
+        dueFilter={issueList.dueFilter}
         pendingShortcut={pendingShortcut}
         searchInputRef={searchInputRef}
         onSearchChange={issueList.setSearchQuery}
         onProjectFilterChange={issueList.setSelectedProjectId}
         onStatusFilterChange={issueList.setSelectedStatus}
         onPriorityFilterChange={issueList.setSelectedPriority}
-        onOverdueOnlyChange={issueList.setOverdueOnly}
+        onDueFilterChange={issueList.setDueFilter}
         onSaveView={handleSaveView}
         onResetFilters={issueList.resetFilters}
         onCreateIssue={() => setCreateModalOpen(true)}
@@ -202,10 +207,13 @@ export default function Dashboard() {
         <IssueDetailDrawer
           issue={activeIssue}
           users={workspace.users}
+          currentUser={auth.currentUser}
           onClose={() => setSelectedIssueId(null)}
           onDelete={(issueId) => void actions.deleteIssue(issueId)}
           onUpdateField={(id, field, value) => void actions.updateIssueField(id, field, value)}
           onAddComment={actions.addComment}
+          onEditComment={actions.editComment}
+          onDeleteComment={(issueId, commentId) => void actions.deleteComment(issueId, commentId)}
         />
       )}
 
@@ -222,6 +230,10 @@ export default function Dashboard() {
 
       {shortcutsHelpOpen && (
         <KeyboardShortcutsModal onClose={() => setShortcutsHelpOpen(false)} />
+      )}
+
+      {statsPanelOpen && stats && (
+        <StatsPanel stats={stats} onClose={closeStatsPanel} />
       )}
 
       {gitSync.gitPanelOpen && gitSync.gitSyncLog && (

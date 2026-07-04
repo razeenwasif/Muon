@@ -25,6 +25,8 @@ type KeyboardShortcutOptions = {
   shortcutsHelpOpen: boolean;
   toggleShortcutsHelp: () => void;
   closeShortcutsHelp: () => void;
+  statsPanelOpen: boolean;
+  closeStatsPanel: () => void;
   gitPanelOpen: boolean;
   closeGitPanel: () => void;
   updateIssueField: IssueFieldUpdater;
@@ -49,6 +51,8 @@ export function useKeyboardShortcuts({
   shortcutsHelpOpen,
   toggleShortcutsHelp,
   closeShortcutsHelp,
+  statsPanelOpen,
+  closeStatsPanel,
   gitPanelOpen,
   closeGitPanel,
   updateIssueField,
@@ -117,6 +121,8 @@ export function useKeyboardShortcuts({
           closeCreateModal();
         } else if (shortcutsHelpOpen) {
           closeShortcutsHelp();
+        } else if (statsPanelOpen) {
+          closeStatsPanel();
         } else if (gitPanelOpen) {
           closeGitPanel();
         } else if (selectedIssueId) {
@@ -164,10 +170,12 @@ export function useKeyboardShortcuts({
     openCreateModal,
     pendingShortcut,
     searchInputRef,
+    closeStatsPanel,
     selectIssue,
     selectedIssueId,
     setFocusedIndex,
     shortcutsHelpOpen,
+    statsPanelOpen,
     toggleShortcutsHelp,
     updateIssueField,
   ]);

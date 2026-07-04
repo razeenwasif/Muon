@@ -57,6 +57,7 @@ export type IssueComment = {
   issueId: string;
   body: string;
   createdAt: string;
+  editedAt: string | null;
   authorId: string | null;
   author: User | null;
 };
@@ -219,12 +220,17 @@ export const getEmptyProjectCounts = (): ProjectCounts => ({
 
 export type IssueFilterTab = "all" | "assigned" | "my-active";
 
+// "soon" = due within the next 7 days (overdue included), open issues only.
+export type DueFilter = "any" | "overdue" | "soon";
+
+export const DUE_SOON_WINDOW_DAYS = 7;
+
 export type SavedViewFilters = {
   projectId: string | null;
   status: Status | null;
   priority: Priority | null;
   query: string;
-  overdueOnly: boolean;
+  due: DueFilter;
   tab: IssueFilterTab;
 };
 
@@ -235,6 +241,14 @@ export type SavedView = {
 };
 
 const FILTER_TABS: IssueFilterTab[] = ["all", "assigned", "my-active"];
+const DUE_FILTERS: DueFilter[] = ["any", "overdue", "soon"];
+
+const normalizeDueFilter = (raw: Record<string, unknown>): DueFilter => {
+  if (DUE_FILTERS.includes(raw.due as DueFilter)) return raw.due as DueFilter;
+  // Views saved before the 3-way due filter stored a boolean overdueOnly.
+  if (raw.overdueOnly === true) return "overdue";
+  return "any";
+};
 
 const normalizeSavedViewFilters = (value: unknown): SavedViewFilters => {
   const raw = isRecord(value) ? value : {};
@@ -243,7 +257,7 @@ const normalizeSavedViewFilters = (value: unknown): SavedViewFilters => {
     status: isStatus(raw.status) ? raw.status : null,
     priority: isPriority(raw.priority) ? raw.priority : null,
     query: typeof raw.query === "string" ? raw.query : "",
-    overdueOnly: raw.overdueOnly === true,
+    due: normalizeDueFilter(raw),
     tab: FILTER_TABS.includes(raw.tab as IssueFilterTab) ? (raw.tab as IssueFilterTab) : "all",
   };
 };
@@ -489,6 +503,11 @@ export const validateCommentInput = (value: unknown): ValidationResult<{ body: s
 
   return { ok: true, data: { body } };
 };
+
+// Comments authored by since-deleted users (authorId null) are frozen:
+// nobody can edit or remove them through the API.
+export const canModifyComment = (authorId: string | null, userId: string | null): boolean =>
+  Boolean(authorId) && authorId === userId;
 
 export const validateLoginInput = (value: unknown): ValidationResult<LoginInput> => {
   if (!isRecord(value)) {

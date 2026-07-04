@@ -298,7 +298,7 @@ test("parseSavedViews tolerates junk and normalizes entries", () => {
     status: null,
     priority: domain.PRIORITY.URGENT,
     query: "",
-    overdueOnly: true,
+    due: "soon",
     tab: "all",
   });
 
@@ -306,7 +306,7 @@ test("parseSavedViews tolerates junk and normalizes entries", () => {
     valid,
     { id: "", name: "missing id", filters: valid.filters },
     { id: "x", name: "  ", filters: valid.filters },
-    { id: "y", name: "bad filters", filters: { status: "NOT_A_STATUS", priority: null, projectId: null, query: 3, overdueOnly: "yes", tab: "nope" } },
+    { id: "y", name: "bad filters", filters: { status: "NOT_A_STATUS", priority: null, projectId: null, query: 3, due: "eventually", tab: "nope" } },
     "garbage",
   ]));
 
@@ -316,11 +316,21 @@ test("parseSavedViews tolerates junk and normalizes entries", () => {
   assert.deepEqual(parsed[1], {
     id: "y",
     name: "bad filters",
-    filters: { projectId: null, status: null, priority: null, query: "", overdueOnly: false, tab: "all" },
+    filters: { projectId: null, status: null, priority: null, query: "", due: "any", tab: "all" },
   });
 
   const roundTrip = domain.parseSavedViews(domain.serializeSavedViews(parsed));
   assert.deepEqual(roundTrip, parsed);
+});
+
+test("parseSavedViews migrates the legacy overdueOnly flag to the due filter", () => {
+  const legacy = domain.parseSavedViews(JSON.stringify([
+    { id: "a", name: "old overdue view", filters: { projectId: null, status: null, priority: null, query: "", overdueOnly: true, tab: "all" } },
+    { id: "b", name: "old plain view", filters: { projectId: null, status: null, priority: null, query: "", overdueOnly: false, tab: "all" } },
+  ]));
+
+  assert.equal(legacy[0].filters.due, "overdue");
+  assert.equal(legacy[1].filters.due, "any");
 });
 
 test("buildStatusCounts and buildPriorityCounts default every key and ignore unknowns", () => {
@@ -363,6 +373,13 @@ test("validateCommentInput trims and bounds the comment body", () => {
     { ok: false, error: "Request body must be an object." });
   assert.deepEqual(domain.validateCommentInput({ body: "x".repeat(4001) }),
     { ok: false, error: "Comment body must be 4000 characters or fewer." });
+});
+
+test("canModifyComment allows only the living author", () => {
+  assert.equal(domain.canModifyComment("usr_1", "usr_1"), true);
+  assert.equal(domain.canModifyComment("usr_1", "usr_2"), false);
+  assert.equal(domain.canModifyComment(null, "usr_1"), false);
+  assert.equal(domain.canModifyComment("usr_1", null), false);
 });
 
 test("isIssueOverdue flags past-due open issues only", () => {

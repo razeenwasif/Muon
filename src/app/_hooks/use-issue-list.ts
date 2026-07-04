@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FilterTab } from "@/app/_components/dashboard-types";
 import { apiJson } from "@/lib/vector-api";
-import type {
-  Issue,
-  IssueListMeta,
-  IssueListResponse,
-  Priority,
-  Status,
-  User,
+import {
+  DUE_SOON_WINDOW_DAYS,
+  type DueFilter,
+  type Issue,
+  type IssueListMeta,
+  type IssueListResponse,
+  type Priority,
+  type Status,
+  type User,
 } from "@/lib/vector-domain";
 
 export const ISSUE_PAGE_SIZE = 50;
@@ -21,7 +23,7 @@ type IssueListRequest = {
   selectedStatus: Status | null;
   selectedPriority: Priority | null;
   searchQuery: string;
-  overdueOnly: boolean;
+  dueFilter: DueFilter;
   page: number;
 };
 
@@ -32,7 +34,7 @@ const buildIssueListUrl = ({
   selectedStatus,
   selectedPriority,
   searchQuery,
-  overdueOnly,
+  dueFilter,
   page,
 }: IssueListRequest) => {
   const params = new URLSearchParams({
@@ -44,7 +46,12 @@ const buildIssueListUrl = ({
   if (selectedStatus) params.set("status", selectedStatus);
   if (selectedPriority) params.set("priority", selectedPriority);
   if (searchQuery.trim()) params.set("query", searchQuery.trim());
-  if (overdueOnly) params.set("overdueOnly", "true");
+  if (dueFilter === "overdue") params.set("overdueOnly", "true");
+  if (dueFilter === "soon") {
+    // Due within the window (overdue included), open issues only.
+    params.set("dueBefore", new Date(Date.now() + DUE_SOON_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString());
+    params.set("activeOnly", "true");
+  }
   if ((activeFilterTab === "assigned" || activeFilterTab === "my-active") && currentUserId) {
     params.set("assigneeId", currentUserId);
   }
@@ -80,7 +87,7 @@ export function useIssueList({ currentUser, ready }: IssueListOptions) {
   const [selectedStatus, setSelectedStatus] = useState<Status | null>(null);
   const [selectedPriority, setSelectedPriority] = useState<Priority | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [overdueOnly, setOverdueOnly] = useState(false);
+  const [dueFilter, setDueFilter] = useState<DueFilter>("any");
   const [activeFilterTab, setActiveFilterTab] = useState<FilterTab>("all");
 
   const [focusedIndex, setFocusedIndex] = useState(0);
@@ -102,7 +109,7 @@ export function useIssueList({ currentUser, ready }: IssueListOptions) {
         selectedStatus,
         selectedPriority,
         searchQuery,
-        overdueOnly,
+        dueFilter,
         page,
       }));
       setIssues(response.data);
@@ -114,7 +121,7 @@ export function useIssueList({ currentUser, ready }: IssueListOptions) {
   }, [
     activeFilterTab,
     currentUser,
-    overdueOnly,
+    dueFilter,
     searchQuery,
     selectedPriority,
     selectedProjectId,
@@ -134,7 +141,7 @@ export function useIssueList({ currentUser, ready }: IssueListOptions) {
     setSelectedStatus(null);
     setSelectedPriority(null);
     setSearchQuery("");
-    setOverdueOnly(false);
+    setDueFilter("any");
   }, []);
 
   const safeFocusedIndex = issues.length === 0
@@ -154,8 +161,8 @@ export function useIssueList({ currentUser, ready }: IssueListOptions) {
     setSelectedPriority,
     searchQuery,
     setSearchQuery,
-    overdueOnly,
-    setOverdueOnly,
+    dueFilter,
+    setDueFilter,
     activeFilterTab,
     setActiveFilterTab,
     focusedIndex: safeFocusedIndex,

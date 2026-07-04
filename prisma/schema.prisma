@@ -61,13 +61,14 @@ model Issue {
 }
 
 model Comment {
-  id        String   @id @default(uuid())
+  id        String    @id @default(uuid())
   issueId   String
-  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  issue     Issue     @relation(fields: [issueId], references: [id], onDelete: Cascade)
   authorId  String?
-  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  author    User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
   body      String
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
+  editedAt  DateTime?
 
   @@index([issueId])
   @@index([createdAt])

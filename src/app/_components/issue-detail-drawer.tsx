@@ -1,14 +1,26 @@
 import { useState } from "react";
 import { PRIORITY_OPTIONS, STATUS_OPTIONS } from "@/app/_components/issue-options";
-import { MAX_COMMENT_LENGTH, type Issue, type IssueUpdateField, type Priority, type Status, type User } from "@/lib/vector-domain";
+import {
+  MAX_COMMENT_LENGTH,
+  canModifyComment,
+  type Issue,
+  type IssueComment,
+  type IssueUpdateField,
+  type Priority,
+  type Status,
+  type User,
+} from "@/lib/vector-domain";
 
 type IssueDetailDrawerProps = {
   issue: Issue;
   users: User[];
+  currentUser: User | null;
   onClose: () => void;
   onDelete: (issueId: string) => void;
   onUpdateField: (id: string, field: IssueUpdateField, value: string | null) => void;
   onAddComment: (id: string, body: string) => Promise<void>;
+  onEditComment: (issueId: string, commentId: string, body: string) => Promise<void>;
+  onDeleteComment: (issueId: string, commentId: string) => void;
 };
 
 const PROPERTY_CONTROL_CLASS =
@@ -19,6 +31,120 @@ function PropertyRow({ label, children }: { label: string; children: React.React
     <div className="flex items-center justify-between gap-4 text-sm">
       <span className="shrink-0 text-xs text-faint">{label}</span>
       {children}
+    </div>
+  );
+}
+
+function CommentCard({
+  comment,
+  canModify,
+  onEdit,
+  onDelete,
+}: {
+  comment: IssueComment;
+  canModify: boolean;
+  onEdit: (body: string) => Promise<void>;
+  onDelete: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(comment.body);
+  const [saving, setSaving] = useState(false);
+
+  const saveEdit = async () => {
+    const body = draft.trim();
+    if (!body || saving) return;
+    setSaving(true);
+    try {
+      await onEdit(body);
+      setEditing(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="group rounded-lg border border-line bg-raised p-3">
+      <div className="flex items-center gap-2">
+        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent/15 font-mono text-[9px] font-bold text-accent">
+          {comment.author?.name?.[0] ?? "·"}
+        </span>
+        <span className="text-xs font-medium text-ink">
+          {comment.author?.name ?? "Former user"}
+        </span>
+        {comment.editedAt && (
+          <span className="font-mono text-[9px] uppercase tracking-wider text-ghost">edited</span>
+        )}
+        <span className="ml-auto font-mono text-[10px] text-ghost">
+          {new Date(comment.createdAt).toLocaleString()}
+        </span>
+        {canModify && !editing && (
+          <span className="flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+            <button
+              onClick={() => {
+                setDraft(comment.body);
+                setEditing(true);
+              }}
+              aria-label="Edit comment"
+              title="Edit comment"
+              className="rounded p-1 text-ghost transition-colors hover:text-ink"
+            >
+              <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.862 4.487z" />
+              </svg>
+            </button>
+            <button
+              onClick={onDelete}
+              aria-label="Delete comment"
+              title="Delete comment"
+              className="rounded p-1 text-ghost transition-colors hover:text-danger"
+            >
+              <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </span>
+        )}
+      </div>
+      {editing ? (
+        <div className="mt-2 space-y-2">
+          <textarea
+            value={draft}
+            maxLength={MAX_COMMENT_LENGTH}
+            autoFocus
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault();
+                void saveEdit();
+              }
+              if (e.key === "Escape") {
+                e.stopPropagation();
+                setEditing(false);
+              }
+            }}
+            className="min-h-[56px] w-full resize-none rounded-md border border-line bg-surface px-2.5 py-2 text-xs leading-relaxed text-ink focus:border-accent/50 focus:outline-none"
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={() => setEditing(false)}
+              className="rounded-md border border-line px-2.5 py-1 text-[11px] font-medium text-dim transition-colors hover:border-line-strong hover:text-ink"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => void saveEdit()}
+              disabled={!draft.trim() || saving}
+              className="rounded-md bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-40"
+            >
+              {saving ? "Saving…" : "Save"}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-dim">
+          {comment.body}
+        </p>
+      )}
     </div>
   );
 }
@@ -79,10 +205,13 @@ function CommentComposer({
 export function IssueDetailDrawer({
   issue,
   users,
+  currentUser,
   onClose,
   onDelete,
   onUpdateField,
   onAddComment,
+  onEditComment,
+  onDeleteComment,
 }: IssueDetailDrawerProps) {
   return (
     <aside className="animate-drawer-in fixed inset-0 z-40 flex flex-col border-l border-line bg-surface/95 backdrop-blur-md lg:relative lg:inset-auto lg:z-20 lg:w-[440px] lg:shrink-0 lg:bg-surface">
@@ -225,22 +354,13 @@ export function IssueDetailDrawer({
           {issue.comments.length > 0 && (
             <div className="mt-3 space-y-3">
               {issue.comments.map((comment) => (
-                <div key={comment.id} className="rounded-lg border border-line bg-raised p-3">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent/15 font-mono text-[9px] font-bold text-accent">
-                      {comment.author?.name?.[0] ?? "·"}
-                    </span>
-                    <span className="text-xs font-medium text-ink">
-                      {comment.author?.name ?? "Former user"}
-                    </span>
-                    <span className="ml-auto font-mono text-[10px] text-ghost">
-                      {new Date(comment.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                  <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-dim">
-                    {comment.body}
-                  </p>
-                </div>
+                <CommentCard
+                  key={comment.id}
+                  comment={comment}
+                  canModify={canModifyComment(comment.authorId, currentUser?.id ?? null)}
+                  onEdit={(body) => onEditComment(issue.id, comment.id, body)}
+                  onDelete={() => onDeleteComment(issue.id, comment.id)}
+                />
               ))}
             </div>
           )}

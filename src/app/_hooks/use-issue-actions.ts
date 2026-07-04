@@ -98,6 +98,33 @@ export function useIssueActions({
     await refreshAfterMutation();
   }, [currentUser, refreshAfterMutation]);
 
+  const editComment = useCallback(async (issueId: string, commentId: string, body: string) => {
+    if (!currentUser) {
+      alert("Sign in before editing comments.");
+      return;
+    }
+
+    await apiJson<Issue>(
+      `/api/issues/${encodeURIComponent(issueId)}/comments/${encodeURIComponent(commentId)}`,
+      { method: "PUT", body: JSON.stringify({ body }) }
+    );
+    await refreshAfterMutation();
+  }, [currentUser, refreshAfterMutation]);
+
+  const deleteComment = useCallback(async (issueId: string, commentId: string) => {
+    if (!currentUser) {
+      alert("Sign in before deleting comments.");
+      return;
+    }
+    if (!confirm("Delete this comment?")) return;
+
+    await apiJson<Issue>(
+      `/api/issues/${encodeURIComponent(issueId)}/comments/${encodeURIComponent(commentId)}`,
+      { method: "DELETE" }
+    );
+    await refreshAfterMutation();
+  }, [currentUser, refreshAfterMutation]);
+
   // Returns true when the issue was created, so the caller knows to close
   // the create modal.
   const createIssue = useCallback(async () => {
@@ -132,6 +159,8 @@ export function useIssueActions({
     deleteIssue,
     createIssue,
     addComment,
+    editComment,
+    deleteComment,
     refreshAfterMutation,
   };
 }

@@ -61,7 +61,7 @@ State-changing API calls require same-origin requests and the `x-vector-action` 
 
 `POST /api/issues` and `PUT /api/issues/[id]` accept an optional `dueDate` (any parseable date string, normalized to ISO-8601; `null` or `""` clears it). Issue responses include `dueDate` and `comments`.
 
-`GET /api/issues` supports `overdueOnly=true` (past-due issues that are not DONE/CANCELED) and `dueBefore=<date>`. `POST /api/issues/[id]/comments` adds an authenticated comment (`{ "body": "..." }`, max 4000 chars) and logs an activity. `GET /api/stats` returns issue totals, per-status/per-priority counts, the overdue count, and activity volume for the past 7 days.
+`GET /api/issues` supports `overdueOnly=true` (past-due issues that are not DONE/CANCELED) and `dueBefore=<date>`; the UI's "Due soon" filter combines `dueBefore` (7 days out) with `activeOnly`. `POST /api/issues/[id]/comments` adds an authenticated comment (`{ "body": "..." }`, max 4000 chars) and logs an activity. Comment authors can update or remove their own comments via `PUT`/`DELETE /api/issues/[id]/comments/[commentId]`; edits set an `editedAt` marker and deletions are logged to the activity feed. `GET /api/stats` returns issue totals, per-status/per-priority counts, the overdue count, and activity volume for the past 7 days; the sidebar Insights card expands into a stats panel with status and priority distributions.
 
 Saved filter views are stored client-side in `localStorage` — they are per-browser, in keeping with Vector being local-first.
 
@@ -70,6 +70,8 @@ Saved filter views are stored client-side in `localStorage` — they are per-bro
 - `PUT /api/issues/[id]`
 - `DELETE /api/issues/[id]`
 - `POST /api/issues/[id]/comments`
+- `PUT /api/issues/[id]/comments/[commentId]`
+- `DELETE /api/issues/[id]/comments/[commentId]`
 - `GET /api/projects`
 - `GET /api/stats`
 - `GET /api/users`

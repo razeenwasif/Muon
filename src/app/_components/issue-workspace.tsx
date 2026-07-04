@@ -3,7 +3,7 @@ import Image from "next/image";
 import type { PendingShortcut } from "@/app/_components/dashboard-types";
 import { DueDateBadge, GitBranchBadge, PriorityBadge, StatusBadge } from "@/app/_components/issue-badges";
 import { PRIORITY_OPTIONS, STATUS_OPTIONS } from "@/app/_components/issue-options";
-import { STATUS, type Issue, type IssueListMeta, type Priority, type Project, type Status, type User } from "@/lib/vector-domain";
+import { STATUS, type DueFilter, type Issue, type IssueListMeta, type Priority, type Project, type Status, type User } from "@/lib/vector-domain";
 
 type IssueWorkspaceProps = {
   projects: Project[];
@@ -17,14 +17,14 @@ type IssueWorkspaceProps = {
   selectedStatus: Status | null;
   selectedPriority: Priority | null;
   searchQuery: string;
-  overdueOnly: boolean;
+  dueFilter: DueFilter;
   pendingShortcut: PendingShortcut;
   searchInputRef: RefObject<HTMLInputElement | null>;
   onSearchChange: (value: string) => void;
   onProjectFilterChange: (projectId: string | null) => void;
   onStatusFilterChange: (status: Status | null) => void;
   onPriorityFilterChange: (priority: Priority | null) => void;
-  onOverdueOnlyChange: (overdueOnly: boolean) => void;
+  onDueFilterChange: (dueFilter: DueFilter) => void;
   onSaveView: () => void;
   onResetFilters: () => void;
   onCreateIssue: () => void;
@@ -62,14 +62,14 @@ export function IssueWorkspace({
   selectedStatus,
   selectedPriority,
   searchQuery,
-  overdueOnly,
+  dueFilter,
   pendingShortcut,
   searchInputRef,
   onSearchChange,
   onProjectFilterChange,
   onStatusFilterChange,
   onPriorityFilterChange,
-  onOverdueOnlyChange,
+  onDueFilterChange,
   onSaveView,
   onResetFilters,
   onCreateIssue,
@@ -82,7 +82,7 @@ export function IssueWorkspace({
   const lastVisibleIssue = issueListMeta
     ? Math.min(issueListMeta.page * issueListMeta.pageSize, issueListMeta.total)
     : filteredIssues.length;
-  const hasActiveFilters = Boolean(selectedProjectId || selectedStatus || selectedPriority || searchQuery || overdueOnly);
+  const hasActiveFilters = Boolean(selectedProjectId || selectedStatus || selectedPriority || searchQuery || dueFilter !== "any");
 
   return (
     <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-canvas">
@@ -188,17 +188,27 @@ export function IssueWorkspace({
           ))}
         </select>
 
-        <button
-          onClick={() => onOverdueOnlyChange(!overdueOnly)}
-          className={`flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
-            overdueOnly
-              ? "border-danger/40 bg-danger/10 text-danger"
-              : "border-line bg-raised text-dim hover:border-line-strong hover:text-ink"
-          }`}
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${overdueOnly ? "bg-danger" : "bg-ghost"}`} />
-          Overdue
-        </button>
+        <div className="flex shrink-0 rounded-md border border-line bg-raised p-0.5" role="group" aria-label="Due date filter">
+          {([
+            { value: "any", label: "Any due" },
+            { value: "overdue", label: "Overdue" },
+            { value: "soon", label: "Due soon" },
+          ] as const).map((option) => (
+            <button
+              key={option.value}
+              onClick={() => onDueFilterChange(option.value)}
+              className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
+                dueFilter === option.value
+                  ? option.value === "overdue"
+                    ? "bg-danger/15 text-danger"
+                    : "bg-overlay text-ink"
+                  : "text-faint hover:text-dim"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
 
         {hasActiveFilters && (
           <span className="flex shrink-0 items-center gap-2.5 md:ml-auto">

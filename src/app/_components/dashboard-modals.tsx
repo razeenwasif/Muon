@@ -1,7 +1,7 @@
 import type { FormEvent } from "react";
 import type { GitSyncLog, IssueDraftSetter, NewIssueDraft } from "@/app/_components/dashboard-types";
 import { PRIORITY_OPTIONS, STATUS_OPTIONS } from "@/app/_components/issue-options";
-import type { Priority, Project, Status, User } from "@/lib/vector-domain";
+import type { IssueStats, Priority, Project, Status, User } from "@/lib/vector-domain";
 
 type CreateIssueModalProps = {
   draft: NewIssueDraft;
@@ -241,6 +241,112 @@ export function KeyboardShortcutsModal({ onClose }: KeyboardShortcutsModalProps)
         <p className="text-center text-[10px] text-ghost">
           Shortcuts pause while an input or textarea is focused.
         </p>
+      </div>
+    </ModalShell>
+  );
+}
+
+// Token color per state; identity is never color-alone — every distribution
+// row carries its label and count as text.
+const STATUS_BAR_TINTS: Record<Status, string> = {
+  BACKLOG: "bg-status-backlog",
+  TODO: "bg-status-todo",
+  IN_PROGRESS: "bg-status-progress",
+  DONE: "bg-status-done",
+  CANCELED: "bg-status-canceled",
+};
+
+const PRIORITY_BAR_TINTS: Record<Priority, string> = {
+  URGENT: "bg-status-canceled",
+  HIGH: "bg-status-progress",
+  MEDIUM: "bg-status-todo",
+  LOW: "bg-status-backlog",
+  NO_PRIORITY: "bg-ghost",
+};
+
+function StatTile({ label, value, danger }: { label: string; value: number; danger?: boolean }) {
+  return (
+    <div className="flex-1 rounded-lg border border-line bg-raised px-4 py-3">
+      <div className={`font-mono text-xl font-semibold tabular-nums ${danger && value > 0 ? "text-danger" : "text-ink"}`}>
+        {value}
+      </div>
+      <div className="mt-0.5 text-[11px] text-faint">{label}</div>
+    </div>
+  );
+}
+
+function DistributionSection<K extends string>({
+  title,
+  order,
+  counts,
+  tints,
+}: {
+  title: string;
+  order: Array<{ value: K; label: string }>;
+  counts: Record<K, number>;
+  tints: Record<K, string>;
+}) {
+  const max = Math.max(1, ...order.map((entry) => counts[entry.value]));
+  return (
+    <div className="space-y-2">
+      <h4 className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-faint">
+        {title}
+      </h4>
+      <div className="space-y-1.5">
+        {order.map((entry) => {
+          const count = counts[entry.value];
+          return (
+            <div
+              key={entry.value}
+              title={`${entry.label}: ${count}`}
+              className="flex items-center gap-3 text-xs"
+            >
+              <span className="w-20 shrink-0 text-dim">{entry.label}</span>
+              <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-canvas/60">
+                <span
+                  className={`absolute inset-y-0 left-0 rounded-full ${tints[entry.value]}`}
+                  style={{ width: `${(count / max) * 100}%` }}
+                />
+              </span>
+              <span className="w-8 shrink-0 text-right font-mono tabular-nums text-dim">{count}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function StatsPanel({ stats, onClose }: { stats: IssueStats; onClose: () => void }) {
+  return (
+    <ModalShell title="Workspace Stats" onClose={onClose}>
+      <div className="space-y-5 p-5">
+        <div className="flex gap-3">
+          <StatTile label="Issues" value={stats.totals.issues} />
+          <StatTile label="Overdue" value={stats.overdue} danger />
+          <StatTile label="Events · 7d" value={stats.activityLast7Days} />
+        </div>
+
+        <DistributionSection
+          title="By Status"
+          order={STATUS_OPTIONS}
+          counts={stats.byStatus}
+          tints={STATUS_BAR_TINTS}
+        />
+
+        <DistributionSection
+          title="By Priority"
+          order={PRIORITY_OPTIONS}
+          counts={stats.byPriority}
+          tints={PRIORITY_BAR_TINTS}
+        />
+
+        <div className="flex items-center justify-between border-t border-line pt-3 font-mono text-[10px] text-ghost">
+          <span>
+            {stats.totals.projects} projects · {stats.totals.users} members
+          </span>
+          <span>as of {new Date(stats.generatedAt).toLocaleTimeString()}</span>
+        </div>
       </div>
     </ModalShell>
   );
