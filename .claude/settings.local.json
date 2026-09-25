@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx tsc *)",
+      "Bash(echo \"tsc exit: $?\")",
+      "Bash(npm run *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:3000/api/health)",
+      "Bash(break)",
+      "Bash(curl -s http://localhost:3000/api/health)",
+      "Bash(curl -s -c cookies.txt -X POST http://localhost:3000/api/auth/session -H \"Content-Type: application/json\" -H \"x-vector-action: mutation\" -H \"Origin: http://localhost:3000\" -d '{\"email\":\"alice@vector.local\",\"password\":\"vector-demo\"}')",
+      "Bash(curl -s -b cookies.txt http://localhost:3000/api/auth/session)",
+      "Bash(curl -s http://localhost:3000/api/issues?pageSize=100 -b /tmp/claude-1000/-home-amaterasu-Vector/f0d8c02b-3f28-47e1-8c35-c12cb1237ad4/scratchpad/cookies.txt)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(d['id'], d['status'], d['priority'], [a['action'] for a in d['activities']]\\)\")",
+      "Bash(curl -s -i http://localhost:3000/api/issues?pageSize=100 -b /tmp/claude-1000/-home-amaterasu-Vector/f0d8c02b-3f28-47e1-8c35-c12cb1237ad4/scratchpad/cookies.txt)",
+      "Bash(VECTOR_AUTH_SECRET=\"verify-secret-0123456789-abcdefghijklmnop\" VECTOR_ENABLE_GIT_SYNC=true npm run *)",
+      "mcp__plugin_power-pages_playwright__browser_navigate",
+      "mcp__plugin_power-pages_playwright__browser_snapshot",
+      "mcp__plugin_power-pages_playwright__browser_console_messages",
+      "mcp__plugin_power-pages_playwright__browser_click",
+      "mcp__plugin_power-pages_playwright__browser_press_key",
+      "mcp__plugin_power-pages_playwright__browser_type",
+      "mcp__plugin_power-pages_playwright__browser_run_code_unsafe",
+      "mcp__plugin_power-pages_playwright__browser_take_screenshot",
+      "mcp__plugin_power-pages_playwright__browser_close",
+      "Bash(echo \"CI exit: $?\")",
+      "Bash(VECTOR_AUTH_SECRET=\"verify-secret-0123456789-abcdefghijklmnop\" npm run *)"
+    ]
+  }
+}

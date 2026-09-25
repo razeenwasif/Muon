@@ -1,0 +1,21 @@
+{
+  "name": "vector-desktop",
+  "productName": "Vector",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Vector — local-first issue tracker",
+  "author": "Razeen Wasif",
+  "main": "src/main.js",
+  "scripts": {
+    "prepare:local": "node scripts/prepare-server.mjs",
+    "prepare:win": "node scripts/prepare-server.mjs --platform win32 --arch x64",
+    "start": "npm run prepare:local && electron .",
+    "build:win": "npm run prepare:win && electron-builder --win --x64",
+    "build:dir": "npm run prepare:local && electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "42.9.0",
+    "electron-builder": "^26.0.12",
+    "node-abi": "^4.14.0"
+  }
+}

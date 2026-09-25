@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'" />
+    <title>Vector</title>
+    <style>
+      :root {
+        --canvas: #0a0a0c;
+        --ink: #eaebef;
+        --dim: #9a9ca8;
+        --accent: #a78bfa;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.25rem;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+
+      .mark {
+        display: grid;
+        place-items: center;
+        width: 3.5rem;
+        height: 3.5rem;
+        border: 1px solid #232630;
+        border-radius: 0.875rem;
+        background: #15151a;
+        color: var(--accent);
+        font-size: 1.5rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+
+      .label {
+        font-size: 0.8125rem;
+        color: var(--dim);
+        letter-spacing: 0.01em;
+      }
+
+      .bar {
+        width: 11rem;
+        height: 2px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: #232630;
+      }
+
+      .bar::after {
+        content: "";
+        display: block;
+        width: 40%;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--accent);
+        animation: slide 1.15s ease-in-out infinite;
+      }
+
+      @keyframes slide {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(350%); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .bar::after { animation: none; width: 100%; opacity: 0.5; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mark">V</div>
+    <div class="bar"></div>
+    <p class="label">Starting Vector…</p>
+  </body>
+</html>

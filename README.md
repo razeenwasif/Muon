@@ -2,6 +2,8 @@
 
 Vector is a local-first, keyboard-first project and issue tracker built with Next.js 16, React 19, Prisma 7, SQLite, and Tailwind CSS. It runs entirely on your machine — your data stays in a local SQLite file.
 
+There is also a standalone Windows desktop build — a single installer with no Node.js or Docker required, pinnable to the taskbar. See [DESKTOP.md](DESKTOP.md).
+
 ## Getting Started
 
 Install dependencies, set up the database (generate client, apply migrations, seed demo data), then start the server:
@@ -47,6 +49,8 @@ The seeded demo password is `vector-demo`.
 - `npm run test` runs unit tests with Node's built-in test runner.
 - `npm run ci` runs Prisma generation, lint, tests, and production build.
 - `npm run deploy:check` runs the deploy verification suite.
+- `npm run desktop` runs the Electron desktop app against the current build.
+- `npm run desktop:build:win` builds the standalone Windows installer (see [DESKTOP.md](DESKTOP.md)).
 - `npm run docker:build` builds the production container image.
 - `npm run db:generate` regenerates the Prisma client.
 - `npm run db:deploy` applies production migrations.

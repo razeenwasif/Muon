@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+    <title>Vector — startup failed</title>
+    <style>
+      :root {
+        --canvas: #0a0a0c;
+        --raised: #15151a;
+        --line: #232630;
+        --ink: #eaebef;
+        --dim: #9a9ca8;
+        --danger: #e06c78;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        box-sizing: border-box;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+      }
+
+      main {
+        width: min(40rem, 100%);
+      }
+
+      h1 {
+        margin: 0 0 0.5rem;
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--danger);
+      }
+
+      p {
+        margin: 0 0 1.25rem;
+        font-size: 0.875rem;
+        line-height: 1.6;
+        color: var(--dim);
+      }
+
+      pre {
+        margin: 0;
+        padding: 1rem;
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 0.625rem;
+        background: var(--raised);
+        color: var(--ink);
+        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+        font-size: 0.8125rem;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Vector could not start</h1>
+      <p>The workspace server did not come up. The details below, and the log file, should say why.</p>
+      <pre id="details"></pre>
+    </main>
+    <script>
+      const details = new URLSearchParams(location.search).get("details");
+      document.getElementById("details").textContent = details || "No details available.";
+    </script>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+# Windows resolves taskbar pins by AppUserModelID. electron-builder stamps this
+# appId onto the shortcuts it creates, and src/main.js passes the same string to
+# app.setAppUserModelId() — the two must agree or a pinned icon launches a
+# second, unpinned taskbar button instead of activating the running window.
+appId: com.razeenwasif.vector
+productName: Vector
+copyright: Copyright © Razeen Wasif
+
+directories:
+  output: ../dist/desktop
+  buildResources: build
+
+# Only the launcher itself goes in the asar; everything the Next server needs
+# ships unpacked (below) because native modules cannot be loaded from an asar.
+files:
+  - src/**/*
+  - package.json
+  - "!**/*.map"
+
+# The assembled Next standalone bundle (scripts/prepare-server.mjs) is copied in
+# by this hook rather than via extraResources — see the note in after-pack.js.
+afterPack: ./scripts/after-pack.js
+
+asar: true
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  # Unsigned builds trip SmartScreen on first run; signing needs a certificate
+  # the project does not have. See README-DESKTOP.md.
+  signAndEditExecutable: true
+
+nsis:
+  # Per-user install into %LOCALAPPDATA%\Programs\Vector: no UAC prompt, and the
+  # app can update its own files.
+  perMachine: false
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Vector
+  # Keeps the user's issues on uninstall; the data lives in %APPDATA%\Vector.
+  deleteAppDataOnUninstall: false
+  artifactName: Vector-Setup-${version}.${ext}
+  uninstallDisplayName: Vector ${version}

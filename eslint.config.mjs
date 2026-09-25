@@ -12,7 +12,18 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Desktop build output: an assembled copy of the Next server plus a packaged
+    // Electron app, none of it hand-written.
+    "dist/**",
   ]),
+  {
+    // The Electron launcher is plain CommonJS running on Node, not app code
+    // compiled by Next.
+    files: ["desktop/**/*.js", "desktop/**/*.mjs"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;

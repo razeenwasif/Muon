@@ -51,3 +51,8 @@ next-env.d.ts
 *.db-journal
 *.db-shm
 *.db-wal
+
+# desktop app (Electron)
+/desktop/node_modules
+/desktop/.cache
+/dist
