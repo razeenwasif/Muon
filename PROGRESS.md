@@ -1,11 +1,11 @@
-# Progress Tracking: Vector
+# Progress Tracking: Muon
 
-Vector is a server-backed, keyboard-first project and bug tracker built in React (Next.js), SQLite (via Prisma 7 & better-sqlite3), and Tailwind CSS. It supports custom key bindings, inline detail editing, and a server-side local Git synchronization endpoint for trusted environments.
+Muon is a server-backed, keyboard-first project and bug tracker built in React (Next.js), SQLite (via Prisma 7 & better-sqlite3), and Tailwind CSS. It supports custom key bindings, inline detail editing, and a server-side local Git synchronization endpoint for trusted environments.
 
 ## Status: Server-backed foundation in progress
 
 ### Done
-- **Project Structure**: Setup Next.js 16 (React 19) in `/home/amaterasu/Vector` using TypeScript, Tailwind CSS v4, and ESLint.
+- **Project Structure**: Setup Next.js 16 (React 19) in `/home/amaterasu/Muon` using TypeScript, Tailwind CSS v4, and ESLint.
 - **Database & Prisma 7 Integration**:
   - Implemented schema with `User`, `Project`, `Issue`, and `Activity` models.
   - Installed and configured `@prisma/adapter-better-sqlite3` and `better-sqlite3` to support Prisma 7's Rust-free WASM query engine driver requirements.
@@ -13,7 +13,7 @@ Vector is a server-backed, keyboard-first project and bug tracker built in React
   - Executed database migrations generating SQLite tables.
 - **Data Seeding**:
   - Authored `prisma/seed.js` with `dotenv` configuration.
-  - Seeded 3 credential-backed team members (Alice, Bob, Charlie), 3 projects (Vector, Kata, Onyx), and 5 realistic issues with initial status logs.
+  - Seeded 3 credential-backed team members (Alice, Bob, Charlie), 3 projects (Muon, Kata, Onyx), and 5 realistic issues with initial status logs.
 - **Backend API Routes**:
   - `GET/POST /api/issues`: Query issues with server-side keyword/project/status/priority/assignee filters, pagination metadata, and auto-increment new issue IDs (e.g. `VEC-4`).
   - `PUT/DELETE /api/issues/[id]`: Modify fields and delete issues. Updates automatically log granular history activities (e.g. "Status changed from TODO to IN_PROGRESS").

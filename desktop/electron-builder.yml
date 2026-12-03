@@ -3,7 +3,7 @@
 # app.setAppUserModelId() — the two must agree or a pinned icon launches a
 # second, unpinned taskbar button instead of activating the running window.
 appId: com.razeenwasif.vector
-productName: Vector
+productName: Muon
 copyright: Copyright © Razeen Wasif
 
 directories:
@@ -22,6 +22,19 @@ files:
 afterPack: ./scripts/after-pack.js
 
 asar: true
+
+# macOS: an unpacked Muon.app for local installs (`npm run build:mac`), signed
+# ad hoc so Apple Silicon will run it. build/icon.png comes from
+# scripts/render-icon.mjs.
+mac:
+  icon: build/icon.png
+  category: public.app-category.developer-tools
+  target:
+    - dir
+  identity: "-"
+  hardenedRuntime: false
+  extendInfo:
+    NSRequiresAquaSystemAppearance: false
 
 win:
   icon: build/icon.ico

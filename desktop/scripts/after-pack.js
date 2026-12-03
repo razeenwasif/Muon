@@ -14,7 +14,12 @@ const path = require("node:path");
  */
 module.exports = async function afterPack(context) {
   const source = path.resolve(__dirname, "..", "..", "dist", "desktop-server");
-  const target = path.join(context.appOutDir, "resources", "server");
+  // On macOS the resources folder lives inside the .app bundle.
+  const resources =
+    context.electronPlatformName === "darwin"
+      ? path.join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`, "Contents", "Resources")
+      : path.join(context.appOutDir, "resources");
+  const target = path.join(resources, "server");
 
   if (!fs.existsSync(path.join(source, "server.js"))) {
     throw new Error(`Server bundle missing at ${source} — run prepare-server.mjs first.`);

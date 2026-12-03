@@ -48,7 +48,7 @@ export function useIssueActions({
 }: IssueActionsOptions) {
   // The draft always starts with a project id; if it is ever cleared,
   // createIssue falls back to the first loaded project at submit time.
-  const [newIssue, setNewIssue] = useState<NewIssueDraft>(createEmptyDraft("VEC"));
+  const [newIssue, setNewIssue] = useState<NewIssueDraft>(createEmptyDraft("MUO"));
 
   const refreshAfterMutation = useCallback(async () => {
     await Promise.all([refreshIssues(currentPage), refreshProjects(), refreshStats()]);
@@ -133,7 +133,7 @@ export function useIssueActions({
       return false;
     }
 
-    const projectId = newIssue.projectId || projects[0]?.id || "VEC";
+    const projectId = newIssue.projectId || projects[0]?.id || "MUO";
     await apiJson<Issue>("/api/issues", {
       method: "POST",
       body: JSON.stringify({

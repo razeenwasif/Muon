@@ -1,6 +1,6 @@
-# Vector Deployment Notes
+# Muon Deployment Notes
 
-Vector is now configured as a server-backed Next.js app.
+Muon is now configured as a server-backed Next.js app.
 
 - `next.config.ts` no longer uses `output: "export"`.
 - `next.config.ts` uses `output: "standalone"` for Node/container deployment.
@@ -33,7 +33,7 @@ Vector is now configured as a server-backed Next.js app.
 
 ## API Security
 
-Vector uses httpOnly session cookies. To reduce CSRF exposure, state-changing route handlers reject cross-origin requests and require an explicit confirmation header:
+Muon uses httpOnly session cookies. To reduce CSRF exposure, state-changing route handlers reject cross-origin requests and require an explicit confirmation header:
 
 ```bash
 x-vector-action: mutation
@@ -49,7 +49,7 @@ The browser client sets these headers automatically. External scripts that call 
 
 ## Edge and Proxy Security
 
-Vector sets conservative response security headers from `next.config.ts`:
+Muon sets conservative response security headers from `next.config.ts`:
 
 - `Content-Security-Policy`
 - `X-Frame-Options: DENY`
@@ -60,7 +60,7 @@ Vector sets conservative response security headers from `next.config.ts`:
 - `Cross-Origin-Resource-Policy`
 - `Cache-Control: no-store` on `/api/**`
 
-Run Vector behind a reverse proxy or platform edge layer in production. Configure the edge layer to enforce HTTPS, request body limits, rate limits on auth and mutation endpoints, slow-client protection, and log redaction for cookies and backup paths.
+Run Muon behind a reverse proxy or platform edge layer in production. Configure the edge layer to enforce HTTPS, request body limits, rate limits on auth and mutation endpoints, slow-client protection, and log redaction for cookies and backup paths.
 
 Set `VECTOR_ENABLE_HSTS=true` only when the public hostname is HTTPS-only and subdomains are ready for HSTS. Leave it disabled for local Docker and HTTP smoke tests.
 
@@ -85,7 +85,7 @@ The Docker image:
 
 ## Local-First Deployment
 
-Vector is a local-first app: the supported deployments are running it directly
+Muon is a local-first app: the supported deployments are running it directly
 on your machine (see the README quick start) or via Docker on a machine you
 control. Cloud hosting was evaluated and dropped — Firebase App Hosting (the
 only Firebase target that can run the server app) requires the paid Blaze
@@ -145,7 +145,7 @@ Restore from a backup while the server is stopped:
 npm run db:restore -- /data/backups/vector-sqlite-example.db
 ```
 
-The restore script validates SQLite integrity and the expected Vector tables before replacing the target database. If a database already exists at `DATABASE_URL`, the script first writes a `.pre-restore-*.bak` safety copy next to it.
+The restore script validates SQLite integrity and the expected Muon tables before replacing the target database. If a database already exists at `DATABASE_URL`, the script first writes a `.pre-restore-*.bak` safety copy next to it.
 
 For Docker, the app uses `DATABASE_URL=file:/data/vector.db` and `VECTOR_BACKUP_DIR=/data/backups`; both live inside the `vector-data` volume.
 

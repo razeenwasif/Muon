@@ -12,6 +12,16 @@ import { buildIssueUpdatePlan, validateUpdateIssueInput } from "@/lib/vector-dom
 
 type RouteContext = { params: Promise<{ id: string }> };
 
+export const GET = withRouteErrors(
+  "GET /api/issues/[id]",
+  async (_request: Request, { params }: RouteContext) => {
+    const { id } = await params;
+    const issue = await prisma.issue.findUnique({ where: { id }, include: issueInclude });
+    if (!issue) throw new ApiError(404, "Issue not found");
+    return NextResponse.json(issue);
+  }
+);
+
 export const PUT = withRouteErrors(
   "PUT /api/issues/[id]",
   async (request: Request, { params }: RouteContext) => {

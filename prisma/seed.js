@@ -39,21 +39,21 @@ async function main() {
   const users = [
     {
       id: "usr_1",
-      email: "alice@vector.local",
+      email: "alice@muon.local",
       name: "Alice Vance",
       avatarUrl: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=faces",
       ...createPasswordCredentials("vector-demo"),
     },
     {
       id: "usr_2",
-      email: "bob@vector.local",
+      email: "bob@muon.local",
       name: "Bob Miller",
       avatarUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=faces",
       ...createPasswordCredentials("vector-demo"),
     },
     {
       id: "usr_3",
-      email: "charlie@vector.local",
+      email: "charlie@muon.local",
       name: "Charlie Song",
       avatarUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=faces",
       ...createPasswordCredentials("vector-demo"),
@@ -68,8 +68,8 @@ async function main() {
   // 2. Create Projects
   const projects = [
     {
-      id: "VEC",
-      name: "Vector",
+      id: "MUO",
+      name: "Muon",
       description: "Local Linear/Jira clone project tracker",
     },
     {
@@ -92,34 +92,34 @@ async function main() {
   // 3. Create Issues
   const issues = [
     {
-      id: "VEC-1",
+      id: "MUO-1",
       title: "Setup SQLite database with Prisma integration",
       description: "Initialize Prisma and define models for Project, Issue, User, and Activity logs.",
       status: "DONE",
       priority: "HIGH",
-      projectId: "VEC",
+      projectId: "MUO",
       assigneeId: "usr_1",
       creatorId: "usr_2",
-      gitBranch: "feature/VEC-1-prisma-setup",
+      gitBranch: "feature/MUO-1-prisma-setup",
     },
     {
-      id: "VEC-2",
+      id: "MUO-2",
       title: "Design premium dark-slate keyboard-first dashboard",
       description: "Create interactive dashboard with search filters, project groups, and keyboard shortcuts.",
       status: "IN_PROGRESS",
       priority: "URGENT",
-      projectId: "VEC",
+      projectId: "MUO",
       assigneeId: "usr_2",
       creatorId: "usr_1",
-      gitBranch: "feature/VEC-2-tui-dashboard",
+      gitBranch: "feature/MUO-2-tui-dashboard",
     },
     {
-      id: "VEC-3",
+      id: "MUO-3",
       title: "Implement local git watcher daemon",
       description: "Watch for git branch creations and merges, updating issue statuses automatically.",
       status: "TODO",
       priority: "MEDIUM",
-      projectId: "VEC",
+      projectId: "MUO",
       assigneeId: "usr_3",
       creatorId: "usr_1",
     },

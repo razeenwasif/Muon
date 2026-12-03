@@ -1,9 +1,9 @@
 {
-  "name": "vector-desktop",
-  "productName": "Vector",
+  "name": "muon-desktop",
+  "productName": "Muon",
   "version": "0.1.0",
   "private": true,
-  "description": "Vector — local-first issue tracker",
+  "description": "Muon — local-first issue tracker",
   "author": "Razeen Wasif",
   "main": "src/main.js",
   "scripts": {
@@ -11,7 +11,9 @@
     "prepare:win": "node scripts/prepare-server.mjs --platform win32 --arch x64",
     "start": "npm run prepare:local && electron .",
     "build:win": "npm run prepare:win && electron-builder --win --x64",
-    "build:dir": "npm run prepare:local && electron-builder --dir"
+    "build:dir": "npm run prepare:local && electron-builder --dir",
+    "build:mac": "npm run prepare:local && electron-builder --mac --dir",
+    "icon": "node scripts/render-icon.mjs"
   },
   "devDependencies": {
     "electron": "42.9.0",

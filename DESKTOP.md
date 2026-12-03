@@ -1,6 +1,6 @@
-# Vector Desktop (Windows)
+# Muon Desktop (Windows)
 
-A standalone Windows build of Vector: one installer, no Node.js, no npm, no
+A standalone Windows build of Muon: one installer, no Node.js, no npm, no
 Docker on the target machine. It installs like any other desktop app and pins to
 the taskbar.
 
@@ -14,13 +14,13 @@ npm --prefix desktop install
 npm run desktop:build:win
 ```
 
-The installer lands at `dist/desktop/Vector-Setup-0.1.0.exe` (~100 MB), and the
+The installer lands at `dist/desktop/Muon-Setup-0.1.0.exe` (~100 MB), and the
 uninstalled app tree at `dist/desktop/win-unpacked/` if you want to run it
 without installing.
 
 `npm run desktop:build:win` runs three steps:
 
-1. `next build` — produces `.next/standalone` (Vector already sets
+1. `next build` — produces `.next/standalone` (Muon already sets
    `output: "standalone"`).
 2. `desktop/scripts/prepare-server.mjs` — assembles that into a portable server
    bundle at `dist/desktop-server` and swaps in Windows binaries.
@@ -37,7 +37,7 @@ npm run build && npm run desktop
 
 ## Pinning to the taskbar
 
-Run the installer, launch Vector from the Start Menu, then right-click its
+Run the installer, launch Muon from the Start Menu, then right-click its
 taskbar button → **Pin to taskbar**. Pinning the desktop shortcut directly works
 as well.
 
@@ -56,12 +56,12 @@ existing pins are keyed to it and would silently detach.
 
 ## How it works
 
-Vector is a Next.js server app, so the desktop build ships the server rather
+Muon is a Next.js server app, so the desktop build ships the server rather
 than trying to make it static:
 
 ```
-Vector.exe (Electron main process)
-  ├─ migrates %APPDATA%\Vector\vector.db, ensures an account + starter project
+Muon.exe (Electron main process)
+  ├─ migrates %APPDATA%\Muon\vector.db, ensures an account + starter project
   ├─ forks the Next standalone server as a child process
   │    (the Electron binary itself, run as Node via ELECTRON_RUN_AS_NODE)
   ├─ polls /api/health until the server and database answer
@@ -79,10 +79,10 @@ server-ready.
 
 ### Signing in
 
-Vector authenticates with an HMAC-signed session cookie, and has no signup
+Muon authenticates with an HMAC-signed session cookie, and has no signup
 route. Rather than showing a login screen for credentials only the launcher
 knows, the desktop app creates one local account on first run — named after your
-Windows username, at `owner@vector.local` — and signs itself in by minting that
+Windows username, at `owner@muon.local` — and signs itself in by minting that
 cookie directly. Its password is random and never displayed.
 
 Authentication is still enforced: requests without the cookie get
@@ -93,10 +93,10 @@ in.
 
 | What | Where |
 | --- | --- |
-| Database | `%APPDATA%\Vector\vector.db` |
-| Backups | `%APPDATA%\Vector\backups\` |
-| Secrets, window state | `%APPDATA%\Vector\desktop-config.json` |
-| Startup log | `%APPDATA%\Vector\vector-desktop.log` |
+| Database | `%APPDATA%\Muon\vector.db` |
+| Backups | `%APPDATA%\Muon\backups\` |
+| Secrets, window state | `%APPDATA%\Muon\desktop-config.json` |
+| Startup log | `%APPDATA%\Muon\vector-desktop.log` |
 
 **Help → Open Data Folder** opens that directory. Nothing is written to the
 install directory, so a per-user install into `%LOCALAPPDATA%\Programs` needs no
@@ -111,10 +111,10 @@ first account it finds rather than adding another.
 
 ## Two things worth knowing
 
-**Vector cannot create projects.** There is no `POST /api/projects` route and no
+**Muon cannot create projects.** There is no `POST /api/projects` route and no
 UI for it — projects only ever came from the demo seed. A fresh install would
 therefore be a dead end, since every issue needs a project. First run seeds a
-single starter project (`VEC`, "Vector") to work around this. Adding real
+single starter project (`VEC`, "Muon") to work around this. Adding real
 project management is a separate change, in the web app, not the desktop shell.
 
 **The installer is unsigned.** Windows SmartScreen will show "Windows protected
@@ -145,7 +145,7 @@ user's machine:
   load through either. Every copy is replaced, and each is checked for the `MZ`
   header so a wrong-platform binary is caught at build time.
 - `sharp` and its 17 MB of Linux `libvips` binaries are traced into the bundle
-  even though Vector sets `images.unoptimized`. They are dropped.
+  even though Muon sets `images.unoptimized`. They are dropped.
 
 Finally, the server bundle is copied into the package by an `afterPack` hook
 rather than `extraResources`: electron-builder's default filtering strips

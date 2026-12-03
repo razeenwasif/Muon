@@ -43,7 +43,7 @@ function loadConfig() {
   const config = {
     authSecret: stored.authSecret || randomBytes(48).toString("base64url"),
     ownerUserId: stored.ownerUserId || `usr_${randomUUID()}`,
-    ownerEmail: stored.ownerEmail || "owner@vector.local",
+    ownerEmail: stored.ownerEmail || "owner@muon.local",
     ownerName: stored.ownerName || defaultOwnerName(),
     // Never surfaced in the UI: the desktop app signs itself in with the
     // session cookie. It exists only so the row has valid credentials.

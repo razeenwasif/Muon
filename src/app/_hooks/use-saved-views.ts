@@ -9,7 +9,7 @@ import {
   type SavedViewFilters,
 } from "@/lib/vector-domain";
 
-const STORAGE_KEY = "vector.saved-views.v1";
+const STORAGE_KEY = "muon.saved-views.v1";
 
 // Saved views are a per-browser convenience, so they live in localStorage
 // rather than the database — consistent with Vector being local-first.

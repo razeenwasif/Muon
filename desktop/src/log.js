@@ -16,7 +16,7 @@ function initLogging(userDataDir) {
   // Truncate on launch: this is a debugging aid for the current session, not an
   // audit trail, and an unbounded file would grow forever.
   stream = fs.createWriteStream(logPath, { flags: "w" });
-  log("info", `Vector desktop starting (pid ${process.pid})`);
+  log("info", `Muon desktop starting (pid ${process.pid})`);
   return logPath;
 }
 

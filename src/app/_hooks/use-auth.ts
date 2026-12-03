@@ -11,7 +11,7 @@ import type { User } from "@/lib/vector-domain";
 export function useAuth() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [loginDraft, setLoginDraft] = useState<LoginDraft>({
-    email: "alice@vector.local",
+    email: "alice@muon.local",
     password: "",
   });
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -27,8 +27,10 @@ export function useAuth() {
       });
       setCurrentUser(session.user);
       setLoginDraft((prev) => ({ ...prev, password: "" }));
+      return session.user;
     } catch (error) {
       setLoginError(error instanceof Error ? error.message : "Sign in failed.");
+      return null;
     } finally {
       setAuthSubmitting(false);
     }

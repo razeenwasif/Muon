@@ -19,7 +19,7 @@ const {
 } = require("./runtime");
 
 const SESSION_COOKIE = "vector_session";
-const BACKGROUND = "#0a0a0c"; // --color-canvas, so there is no white flash.
+const BACKGROUND = "#08090a"; // --color-canvas, so there is no white flash.
 
 let mainWindow = null;
 let appUrl = null;
@@ -28,7 +28,7 @@ let config = null;
 // Windows groups taskbar buttons and resolves pins by AppUserModelID. It must
 // be set before any window is created and must match the ID that the installer
 // stamps on the Start Menu shortcut, or pinning silently detaches.
-app.setAppUserModelId(APP_ID);
+if (process.platform === "win32") app.setAppUserModelId(APP_ID);
 
 // SQLite allows a single writer, and a second copy would start a second server.
 // Focus the running window instead.
@@ -85,7 +85,7 @@ async function main() {
 }
 
 /**
- * Vector authenticates with an HMAC-signed session cookie. This is a
+ * Muon authenticates with an HMAC-signed session cookie. This is a
  * single-user local app, so the launcher mints that cookie itself rather than
  * showing a login screen for credentials only it knows.
  */
@@ -118,6 +118,11 @@ function createWindow() {
     show: false,
     autoHideMenuBar: true,
     icon: path.join(__dirname, "..", "build", "icon.ico"),
+    // macOS: no title bar strip; the traffic lights float over the sidebar,
+    // which leaves room for them (html[data-desktop="mac"] in globals.css).
+    ...(process.platform === "darwin"
+      ? { titleBarStyle: "hiddenInset", trafficLightPosition: { x: 16, y: 16 } }
+      : {}),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -222,12 +227,12 @@ function buildMenu() {
           },
           { type: "separator" },
           {
-            label: "About Vector",
+            label: "About Muon",
             click: () =>
               dialog.showMessageBox(mainWindow, {
                 type: "info",
-                title: "About Vector",
-                message: `Vector ${app.getVersion()}`,
+                title: "About Muon",
+                message: `Muon ${app.getVersion()}`,
                 detail:
                   `Local-first issue tracker.\n\n` +
                   `Electron ${process.versions.electron}\n` +
@@ -253,7 +258,7 @@ function showError(error) {
 function handleFatal(error) {
   showError(error);
   if (!mainWindow) {
-    dialog.showErrorBox("Vector failed to start", error.stack || String(error));
+    dialog.showErrorBox("Muon failed to start", error.stack || String(error));
     app.quit();
   }
 }

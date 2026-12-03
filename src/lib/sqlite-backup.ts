@@ -219,21 +219,21 @@ const hashDemoPassword = (password: string, salt: string) =>
 const DEMO_PASSWORD = "vector-demo";
 
 const DEMO_USERS = [
-  { id: "usr_1", email: "alice@vector.local", name: "Alice Vance", avatarUrl: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=faces" },
-  { id: "usr_2", email: "bob@vector.local", name: "Bob Miller", avatarUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=faces" },
-  { id: "usr_3", email: "charlie@vector.local", name: "Charlie Song", avatarUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=faces" },
+  { id: "usr_1", email: "alice@muon.local", name: "Alice Vance", avatarUrl: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=faces" },
+  { id: "usr_2", email: "bob@muon.local", name: "Bob Miller", avatarUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=faces" },
+  { id: "usr_3", email: "charlie@muon.local", name: "Charlie Song", avatarUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=faces" },
 ];
 
 const DEMO_PROJECTS = [
-  { id: "VEC", name: "Vector", description: "Local Linear/Jira clone project tracker" },
+  { id: "MUO", name: "Muon", description: "Local Linear/Jira clone project tracker" },
   { id: "KATA", name: "Kata", description: "LeetCode training workspace" },
   { id: "ONYX", name: "Onyx", description: "Knowledge base and document manager" },
 ];
 
 const DEMO_ISSUES = [
-  { id: "VEC-1", title: "Setup SQLite database with Prisma integration", description: "Initialize Prisma and define models for Project, Issue, User, and Activity logs.", status: "DONE", priority: "HIGH", gitBranch: "feature/VEC-1-prisma-setup", assigneeId: "usr_1", creatorId: "usr_2" },
-  { id: "VEC-2", title: "Design premium dark-slate keyboard-first dashboard", description: "Create interactive dashboard with search filters, project groups, and keyboard shortcuts.", status: "IN_PROGRESS", priority: "URGENT", gitBranch: "feature/VEC-2-tui-dashboard", assigneeId: "usr_2", creatorId: "usr_1" },
-  { id: "VEC-3", title: "Implement local git watcher daemon", description: "Watch for git branch creations and merges, updating issue statuses automatically.", status: "TODO", priority: "MEDIUM", gitBranch: null, assigneeId: "usr_3", creatorId: "usr_1" },
+  { id: "MUO-1", title: "Setup SQLite database with Prisma integration", description: "Initialize Prisma and define models for Project, Issue, User, and Activity logs.", status: "DONE", priority: "HIGH", gitBranch: "feature/MUO-1-prisma-setup", assigneeId: "usr_1", creatorId: "usr_2" },
+  { id: "MUO-2", title: "Design premium dark-slate keyboard-first dashboard", description: "Create interactive dashboard with search filters, project groups, and keyboard shortcuts.", status: "IN_PROGRESS", priority: "URGENT", gitBranch: "feature/MUO-2-tui-dashboard", assigneeId: "usr_2", creatorId: "usr_1" },
+  { id: "MUO-3", title: "Implement local git watcher daemon", description: "Watch for git branch creations and merges, updating issue statuses automatically.", status: "TODO", priority: "MEDIUM", gitBranch: null, assigneeId: "usr_3", creatorId: "usr_1" },
   { id: "KATA-1", title: "Solve two-sum problem using HashMap", description: "Write tests and benchmark performance for the HashMap approach.", status: "DONE", priority: "LOW", gitBranch: null, assigneeId: "usr_3", creatorId: "usr_3" },
   { id: "ONYX-1", title: "Create document editor toolbar", description: "Implement rich text toolbar with bold, italic, code block, and markdown toggle shortcuts.", status: "BACKLOG", priority: "HIGH", gitBranch: null, assigneeId: "usr_1", creatorId: "usr_3" },
 ];

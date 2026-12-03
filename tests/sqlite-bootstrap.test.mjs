@@ -48,7 +48,7 @@ test("bootstrapSqliteDatabase creates the schema and seeds demo data", async () 
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM "Project"').get().count, 3);
     assert.ok(db.prepare('SELECT COUNT(*) AS count FROM "Issue"').get().count >= 5);
     const alice = db.prepare('SELECT email, "passwordHash", "passwordSalt" FROM "User" WHERE id = ?').get("usr_1");
-    assert.equal(alice.email, "alice@vector.local");
+    assert.equal(alice.email, "alice@muon.local");
     assert.ok(alice.passwordHash.length > 0 && alice.passwordSalt.length > 0);
   } finally {
     db.close();

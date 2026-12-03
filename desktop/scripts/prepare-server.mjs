@@ -54,7 +54,13 @@ async function main() {
   // ones pointing back at the source tree — which would make the packaged app
   // load better-sqlite3 from the build machine's path. Real directories also
   // avoid Windows symlink privileges entirely.
-  await fsp.cp(standalone, OUT_DIR, { recursive: true, dereference: true });
+  // Skip the repo's own dist/: Turbopack traces the whole project folder, so
+  // without this a previous Muon.app would be nested inside the next one.
+  await fsp.cp(standalone, OUT_DIR, {
+    recursive: true,
+    dereference: true,
+    filter: (src) => path.relative(standalone, src).split(path.sep)[0] !== "dist",
+  });
 
   // 2. Client assets, which the standalone output deliberately leaves out.
   await fsp.cp(path.join(repoRoot, ".next", "static"), path.join(OUT_DIR, ".next", "static"), {

@@ -49,12 +49,12 @@ function applyMigrations(db, serverDir) {
   return applied;
 }
 
-// Vector has no create-project path (no API route, no UI) — projects only ever
+// Muon has no create-project path (no API route, no UI) — projects only ever
 // came from the demo seed. Without one, a fresh install cannot file any issue,
 // so first run provisions a single starter project.
 const STARTER_PROJECT = {
-  id: "VEC",
-  name: "Vector",
+  id: "MUO",
+  name: "Muon",
   description: "Default workspace",
 };
 
